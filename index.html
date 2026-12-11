@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1b1a24">
+<title>С нуля — Суперигра</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="labels"></div>
+
+<!-- Главное меню -->
+<div id="menu" class="screen">
+  <div class="menu-box">
+    <h1>С нуля</h1>
+    <p class="sub">История одной мамы</p>
+    <button id="btn-new" class="big">Новая игра</button>
+    <button id="btn-continue" class="big">Продолжить</button>
+    <button id="btn-fullscreen">⛶ На весь экран</button>
+    <p class="help">ЛКМ — идти / выбрать место &nbsp;·&nbsp; Колесо — приблизить &nbsp;·&nbsp; ПКМ или Q/E — вращать камеру</p>
+  </div>
+</div>
+
+<!-- Кат-сцена -->
+<div id="cut-ui" class="hidden">
+  <div id="subtitle"></div>
+  <div id="bigtext"></div>
+  <button id="skip">Пропустить ⏭</button>
+</div>
+
+<!-- Интерфейс игры -->
+<div id="hud" class="hidden">
+  <div id="hud-top" class="card">
+    <div id="hud-time"></div>
+    <div id="hud-money"></div>
+    <div id="hud-exp"></div>
+  </div>
+  <div id="hud-stats" class="card">
+    <div class="who">👩 Мама</div>
+    <div class="stat"><span>Сытость</span><div class="bar"><i id="b-mh"></i></div></div>
+    <div class="stat"><span>Энергия</span><div class="bar"><i id="b-en"></i></div></div>
+    <div class="who">👶 Малыш</div>
+    <div class="stat"><span>Сытость</span><div class="bar"><i id="b-kh"></i></div></div>
+    <div class="stat"><span>Настроение</span><div class="bar"><i id="b-km"></i></div></div>
+    <div id="hud-inv"></div>
+  </div>
+  <div id="hud-goal" class="card"></div>
+  <div id="hud-buttons">
+    <button id="hb-eat">🍞 Поесть</button>
+    <button id="hb-feed">🍼 Покормить малыша</button>
+    <button id="hb-kid"></button>
+    <button id="hb-home">🏠 Домой</button>
+    <button id="hb-cut">👁 Заглянуть в дом</button>
+    <button id="hb-menu">☰ Меню</button>
+  </div>
+  <div id="panel" class="card hidden"></div>
+</div>
+
+<!-- Мини-игры -->
+<div id="mg" class="hidden">
+  <div class="mg-box card">
+    <h2 id="mg-title"></h2>
+    <div id="mg-desc"></div>
+    <canvas id="mg-canvas" width="720" height="440"></canvas>
+    <div id="mg-buttons"></div>
+  </div>
+</div>
+
+<div id="ending" class="hidden">
+  <div class="top">
+    <h1>Мы справились</h1>
+    <p id="ending-stats"></p>
+  </div>
+  <div>
+    <button id="end-continue" class="big">Продолжить играть</button>
+    <button id="end-menu" class="big">В главное меню</button>
+  </div>
+</div>
+
+<div id="fade"></div>
+<div id="toasts"></div>
+<div id="errlog"></div>
+
+<script>
+  window.addEventListener('error', function (e) {
+    var el = document.getElementById('errlog');
+    el.style.display = 'block';
+    el.textContent += 'Ошибка: ' + e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')\n';
+  });
+</script>
+<script src="lib/three.min.js"></script>
+<script src="js/models.js"></script>
+<script src="js/houses.js"></script>
+<script src="js/world.js"></script>
+<script src="js/minigames.js"></script>
+<script src="js/cutscene.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
