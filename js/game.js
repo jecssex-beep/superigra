@@ -3,92 +3,119 @@
    Основная логика игры
    ============================================================ */
 
-const SAVE_KEY = 'superigra_save_v1';
+const SAVE_KEY = 'superigra_save_v2';
+const OLD_SAVE_KEY = 'superigra_save_v1';
+const CP_KEY = SAVE_KEY + '_cp';
 const TIME_SPEED = 4 / 60;              // игровых часов за 1 реальную секунду (4 игровые минуты)
+const WALK_SPEED = 4.4;
+const BUS_FARE = 5;
 const SEASONS = ['Осень', 'Зима', 'Весна', 'Лето'];
 const SEASON_LEN = 5;                   // дней в сезоне
 function seasonOf(day) { return Math.floor((day - 1) / SEASON_LEN) % 4; }
 
 const FOODS = {
-  bread: { name: 'Хлеб', icon: '🍞', price: 6, mom: 25, kid: 20 },
-  milk: { name: 'Молоко', icon: '🥛', price: 8, mom: 12, kid: 32 },
-  porridge: { name: 'Каша', icon: '🥣', price: 14, mom: 38, kid: 40 },
-  lunch: { name: 'Горячий обед', icon: '🍲', price: 30, mom: 65, kid: 65 }
+  bread: { name: 'Хлеб', icon: '🍞', price: 8, mom: 30, kid: 22, desc: 'Простой и сытный. Хватит маме на полдня.' },
+  milk: { name: 'Молоко', icon: '🥛', price: 10, mom: 15, kid: 35, desc: 'Лучшая еда для малыша.' },
+  porridge: { name: 'Каша', icon: '🥣', price: 16, mom: 40, kid: 42, desc: 'Тёплая каша — сытно и маме, и малышу.' },
+  lunch: { name: 'Горячий обед', icon: '🍲', price: 35, mom: 70, kid: 70, desc: 'Полноценный обед: суп, второе и компот.' },
+  fruit: { name: 'Фрукты', icon: '🍎', price: 12, mom: 12, kid: 15, mood: 8, desc: 'Витамины! Малыш радуется (+настроение).' },
+  candy: { name: 'Конфеты', icon: '🍬', price: 9, mom: 0, kid: 5, mood: 12, desc: 'Почти не кормят, зато малыш счастлив.' }
 };
 
 const HOUSES = [
   { name: 'Пустой участок', cost: 0, sleep: 3.5, comfort: 0, desc: '' },
-  { name: 'Шалаш из веток', cost: 20, sleep: 6, comfort: 0.4, desc: 'Хоть какая-то крыша над головой. Сон станет лучше.' },
-  { name: 'Палатка из брезента', cost: 100, sleep: 7, comfort: 0.7, desc: 'Не продувает и не промокает. Малышу спокойнее.' },
-  { name: 'Деревянная хижина', cost: 300, sleep: 8, comfort: 1.1, desc: 'Настоящие стены! Можно поставить кровать, кроватку и стол.' },
-  { name: 'Кирпичный домик', cost: 700, sleep: 9, comfort: 1.4, desc: 'Тёплый и крепкий. Можно поставить плиту и ковёр.' },
-  { name: 'Дом с окнами и дверью', cost: 1400, sleep: 10, comfort: 1.8, desc: 'Светлый уютный дом. Можно поставить шкаф и телевизор.' },
-  { name: 'Большой дом с садом', cost: 2600, sleep: 11, comfort: 2.2, desc: 'Мечта: просторный дом и цветущий сад.' }
+  { name: 'Шалаш из веток', cost: 40, sleep: 6, comfort: 0.4, desc: 'Хоть какая-то крыша над головой. Сон станет лучше.' },
+  { name: 'Палатка из брезента', cost: 180, sleep: 7, comfort: 0.7, desc: 'Не продувает и не промокает. Малышу спокойнее.' },
+  { name: 'Деревянная хижина', cost: 550, sleep: 8, comfort: 1.1, desc: 'Настоящие стены! Можно поставить кровать, кроватку и стол.' },
+  { name: 'Кирпичный домик', cost: 1300, sleep: 9, comfort: 1.4, desc: 'Тёплый и крепкий. Появятся счета за свет и воду.' },
+  { name: 'Дом с окнами и дверью', cost: 3000, sleep: 10, comfort: 1.8, desc: 'Светлый уютный дом. Можно поставить шкаф и телевизор.' },
+  { name: 'Большой дом с садом', cost: 6000, sleep: 11, comfort: 2.2, desc: 'Мечта: просторный дом и цветущий сад.' }
 ];
+const BILLS = [0, 0, 0, 0, 12, 25, 40];   // свет и вода в день
 
 const FURNITURE = {
-  bedding: { name: 'Тёплая подстилка', icon: '🧺', price: 15, minStage: 1, maxStage: 2, desc: 'Сон лучше (+энергия)' },
-  toys: { name: 'Игрушки', icon: '🧸', price: 30, minStage: 1, desc: 'Малыш меньше скучает дома' },
-  bed: { name: 'Кровать', icon: '🛏️', price: 120, minStage: 3, desc: 'Сон заметно лучше' },
-  crib: { name: 'Детская кроватка', icon: '👶', price: 100, minStage: 3, desc: 'Малыш просыпается весёлым' },
-  table: { name: 'Стол и стулья', icon: '🪑', price: 70, minStage: 3, desc: 'Еда дома сытнее, малыш радуется' },
-  stove: { name: 'Плита', icon: '🍳', price: 180, minStage: 4, desc: 'Еда дома намного сытнее' },
-  rug: { name: 'Ковёр', icon: '🟥', price: 60, minStage: 4, desc: 'Дома уютнее' },
-  wardrobe: { name: 'Шкаф', icon: '🚪', price: 150, minStage: 5, desc: 'Порядок дома — мама спит спокойнее' },
-  tv: { name: 'Телевизор', icon: '📺', price: 300, minStage: 5, desc: 'Мультики! Малыш почти не скучает' }
+  bedding: { name: 'Тёплая подстилка', icon: '🧺', price: 20, minStage: 1, maxStage: 2, desc: 'Сон лучше (+энергия ночью).' },
+  toys: { name: 'Игрушки', icon: '🧸', price: 35, minStage: 1, desc: 'Малыш почти не скучает дома, игры веселее.' },
+  bed: { name: 'Кровать', icon: '🛏️', price: 160, minStage: 3, desc: 'Сон заметно лучше.' },
+  crib: { name: 'Детская кроватка', icon: '👶', price: 140, minStage: 3, desc: 'Малыш просыпается весёлым.' },
+  table: { name: 'Стол и стулья', icon: '🪑', price: 90, minStage: 3, desc: 'Еда дома сытнее, малыш радуется.' },
+  stove: { name: 'Плита', icon: '🍳', price: 240, minStage: 4, desc: 'Еда дома намного сытнее.' },
+  rug: { name: 'Ковёр', icon: '🟥', price: 80, minStage: 4, desc: 'Дома уютнее.' },
+  wardrobe: { name: 'Шкаф', icon: '🚪', price: 200, minStage: 5, desc: 'Порядок дома — мама спит спокойнее.' },
+  tv: { name: 'Телевизор', icon: '📺', price: 380, minStage: 5, desc: 'Мультики! Малыш почти не скучает.' }
 };
 
+const VEHICLES = {
+  scooter: { name: 'Самокат', icon: '🛴', price: 120, speed: 6.5, upkeep: 0, desc: 'Дёшево и быстрее, чем пешком.' },
+  bike: { name: 'Велосипед', icon: '🚲', price: 320, speed: 8.5, upkeep: 0, desc: 'С детским креслом сзади.' },
+  moped: { name: 'Мопед', icon: '🛵', price: 900, speed: 12, upkeep: 3, desc: 'Быстрый, но нужен бензин.' },
+  oldcar: { name: 'Старая машина', icon: '🚗', price: 2400, speed: 15, upkeep: 8, desc: 'Ржавая, но едет. Часто ломается.' },
+  newcar: { name: 'Новая машина', icon: '🚙', price: 5500, speed: 19, upkeep: 6, desc: 'Быстрая, надёжная и экономичная.' }
+};
+const VEH_ORDER = ['newcar', 'oldcar', 'moped', 'bike', 'scooter'];
+
 const JOBS = {
-  sweep: { name: 'Подметать улицу', loc: 'janitor', game: 'sweep', pay: 25, hours: 2, energy: 12, open: [6, 20], minExp: 0, desc: 'Смести листья и мусор с тротуара.' },
-  floor: { name: 'Мыть полы в кафе', loc: 'cafe', game: 'scrub', pay: 32, hours: 2, energy: 13, open: [8, 22], minExp: 0, desc: 'Отмыть пол в зале после посетителей.' },
-  sand: { name: 'Посыпать дорожки песком', loc: 'park', game: 'sand', pay: 40, hours: 2, energy: 14, open: [6, 17], minExp: 0, winter: true, desc: 'Зимняя работа: посыпать лёд в парке, чтобы никто не упал.' },
-  dishes: { name: 'Мыть посуду в столовой', loc: 'canteen', game: 'dishes', pay: 40, hours: 3, energy: 14, open: [9, 20], minExp: 3, desc: 'Перемыть гору тарелок после обеда.' },
-  shelves: { name: 'Раскладывать товар', loc: 'shop', game: 'shelves', pay: 45, hours: 3, energy: 15, open: [7, 21], minExp: 6, desc: 'Разложить привезённые продукты по полкам.' },
-  office: { name: 'Уборщица в офисе', loc: 'office', game: 'office', pay: 95, hours: 3, energy: 16, open: [16, 24], minExp: 18, desc: 'Вечерняя уборка в бизнес-центре. Хорошо платят!' },
-  cook: { name: 'Помощница повара', loc: 'restaurant', game: 'cook', pay: 150, hours: 4, energy: 18, open: [10, 22], minExp: 35, desc: 'Работа на кухне ресторана. Лучшая зарплата в городе!' }
+  sweep: { name: 'Подметать улицу', loc: 'janitor', game: 'sweep', pay: 22, hours: 2, energy: 10, open: [6, 20], minExp: 0, minStage: 0, desc: 'Смести листья и мусор с тротуара.' },
+  floor: { name: 'Мыть полы в кафе', loc: 'cafe', game: 'scrub', pay: 28, hours: 2, energy: 11, open: [8, 22], minExp: 0, minStage: 0, desc: 'Отмыть пол в зале после посетителей.' },
+  sand: { name: 'Посыпать дорожки песком', loc: 'park', game: 'sand', pay: 34, hours: 2, energy: 12, open: [6, 17], minExp: 0, minStage: 0, winter: true, desc: 'Зимняя работа: посыпать лёд в парке.' },
+  dishes: { name: 'Мыть посуду', loc: 'canteen', game: 'dishes', pay: 36, hours: 3, energy: 12, open: [9, 20], minExp: 3, minStage: 0, desc: 'Перемыть гору тарелок после обеда.' },
+  carwash: { name: 'Мойщица машин', loc: 'carwash', game: 'carwash', pay: 40, hours: 2, energy: 12, open: [8, 20], minExp: 4, minStage: 1, desc: 'Отмыть машины клиентов до блеска.' },
+  courier: { name: 'Курьер', loc: 'courier', game: null, pay: 45, hours: 0, energy: 10, open: [9, 21], minExp: 6, minStage: 1, desc: 'Разнести 3 посылки по адресам. На своём транспорте — быстрее и выгоднее!' },
+  shelves: { name: 'Раскладывать товар', loc: 'shop', game: 'shelves', pay: 45, hours: 3, energy: 13, open: [7, 21], minExp: 8, minStage: 1, desc: 'Разложить продукты по полкам универмага.' },
+  warehouse: { name: 'Работа на складе', loc: 'warehouse', game: 'warehouse', pay: 55, hours: 3, energy: 15, open: [6, 18], minExp: 12, minStage: 2, desc: 'Сортировать коробки на конвейере.' },
+  florist: { name: 'Флористка', loc: 'florist', game: 'florist', pay: 60, hours: 3, energy: 10, open: [9, 19], minExp: 16, minStage: 2, desc: 'Собирать букеты по заказам.' },
+  waitress: { name: 'Официантка', loc: 'cafe', game: 'waitress', pay: 70, hours: 3, energy: 13, open: [10, 22], minExp: 20, minStage: 3, desc: 'Разносить заказы гостям кафе.' },
+  cashier: { name: 'Продавщица', loc: 'shop', game: 'cashier', pay: 75, hours: 3, energy: 12, open: [8, 21], minExp: 25, minStage: 3, desc: 'Работать на кассе и считать сдачу.' },
+  seamstress: { name: 'Швея', loc: 'atelier', game: 'seamstress', pay: 85, hours: 3, energy: 10, open: [9, 19], minExp: 30, minStage: 3, desc: 'Шить одежду по выкройкам.' },
+  office: { name: 'Уборщица в офисе', loc: 'office', game: 'office', pay: 100, hours: 3, energy: 14, open: [16, 24], minExp: 36, minStage: 4, desc: 'Вечерняя уборка в бизнес-центре.' },
+  cook: { name: 'Помощница повара', loc: 'restaurant', game: 'cook', pay: 150, hours: 4, energy: 16, open: [10, 22], minExp: 45, minStage: 5, desc: 'Работа на кухне ресторана. Лучшая зарплата!' }
 };
 
 let S = null;
 function defaultState() {
   return {
-    day: 1, time: 22.5, money: 12, earned: 0, exp: 0, jobsDone: 0,
-    momHunger: 65, kidHunger: 55, energy: 45, kidMood: 35,
-    stage: 0, furniture: {}, inv: { bread: 1, milk: 1, porridge: 0, lunch: 0 },
-    kidFollow: true, ended: false, mom: [0.2, 0.5], kid: [0.9, 0.9], unlocked: {}
+    v: 2, day: 1, time: 22.5, money: 12, earned: 0, exp: 0, jobsDone: 0,
+    momHunger: 65, kidHunger: 55, energy: 45, kidMood: 35, momHealth: 100, kidHealth: 100,
+    stage: 0, furniture: {}, inv: { bread: 1, milk: 1, porridge: 0, lunch: 0, fruit: 0, candy: 0 },
+    vehicles: {}, riding: false,
+    ledger: { inc: {}, exp: {} }, lastDay: null,
+    kidFollow: true, ended: false, mom: [0.2, 0.5], kid: [0.9, 0.9]
   };
 }
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 function fmtTime(t) { const h = Math.floor(t), m = Math.floor((t - h) * 60); return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m; }
 function hasF(id) { return !!(S.furniture[id] && FURNITURE[id] && (!FURNITURE[id].maxStage || S.stage <= FURNITURE[id].maxStage) && S.stage >= FURNITURE[id].minStage); }
+function sumObj(o) { let s = 0; for (const k in o) s += o[k]; return s; }
 
 const Game = {
   mode: 'menu', busy: false, paused: false, cutaway: false, panelLoc: null,
   cam: { yaw: 0.785, pitch: 0.92, dist: 24, tx: 0, tz: 0 },
-  trail: [], kidPath: [], pendingLoc: null, hoverId: null, labels: {},
+  trail: [], kidPath: [], pendingLoc: null, pendingItem: null, hoverId: null, labels: {}, shopLabels: [],
+  warn: {}, courier: null, vehMesh: null, vehId: null,
 
   init: function () {
-    const r = this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    const r = this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.touch ? 1.5 : 2));
     r.setSize(window.innerWidth, window.innerHeight);
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     r.domElement.id = 'view';
     document.body.insertBefore(r.domElement, document.body.firstChild);
-    this.camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 400);
+    this.camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 700);
     window.addEventListener('resize', () => {
       this.camera.aspect = window.innerWidth / window.innerHeight; this.camera.updateProjectionMatrix();
       r.setSize(window.innerWidth, window.innerHeight);
     });
 
     World.init();
+    Shop.build();
     MG.init();
     this.mom = makeMom(); this.kid = makeKid();
     World.scene.add(this.mom); World.scene.add(this.kid);
     this.mom.visible = this.kid.visible = false;
     this.mom.userData.path = [];
-    // маркер точки назначения
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.5, 24), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
-    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08; ring.visible = false; World.scene.add(ring); this.marker = ring;
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.12; ring.visible = false; World.scene.add(ring); this.marker = ring;
 
     this.makeLabels();
     this.bindInput();
@@ -100,28 +127,45 @@ const Game = {
     this.runTestHooks();
   },
 
+  inGame: function () { return this.mode === 'game' || this.mode === 'shop'; },
+  curScene: function () { return this.mode === 'shop' ? Shop.scene : World.scene; },
+  curNav: function () { return this.mode === 'shop' ? Shop.nav : World.nav; },
+
   /* ---------------- Меню ---------------- */
   showMenu: function () {
+    if (this.mode === 'shop') this.exitShop(true);
+    this.stopCourier(true);
     this.mode = 'menu';
     document.getElementById('menu').classList.remove('hidden');
     document.getElementById('hud').classList.add('hidden');
+    document.getElementById('gameover').classList.add('hidden');
     document.getElementById('btn-continue').disabled = !this.loadSave();
     this.mom.visible = this.kid.visible = false;
+    if (this.vehMesh) this.vehMesh.visible = false;
+    this.setAlert(null); this.setVignette(0);
     if (S) World.setHome(S.stage, S.furniture);
   },
   newGame: function () {
     if (this.loadSave() && !window.confirm('Начать новую игру? Текущее сохранение будет удалено.')) return;
-    localStorage.removeItem(SAVE_KEY);
+    localStorage.removeItem(SAVE_KEY); localStorage.removeItem(CP_KEY); localStorage.removeItem(OLD_SAVE_KEY);
     S = defaultState();
     document.getElementById('menu').classList.add('hidden');
     this.mode = 'cutscene';
     Cutscene.start(() => this.enterGame(true));
   },
+  normalize: function (d) {
+    const s = Object.assign(defaultState(), d);
+    s.inv = Object.assign(defaultState().inv, d.inv || {});
+    s.vehicles = Object.assign({}, d.vehicles || {});
+    s.ledger = d.ledger && d.ledger.inc ? d.ledger : { inc: {}, exp: {} };
+    s.v = 2;
+    return s;
+  },
   continueGame: function () {
     const d = this.loadSave(); if (!d) return;
-    S = Object.assign(defaultState(), d);
-    S.inv = Object.assign(defaultState().inv, d.inv || {});
+    S = this.normalize(d);
     document.getElementById('menu').classList.add('hidden');
+    document.getElementById('gameover').classList.add('hidden');
     this.fade(1, 0);
     this.enterGame(false);
   },
@@ -131,39 +175,59 @@ const Game = {
   },
   enterGame: function (fresh) {
     this.mode = 'game';
+    World.scene.add(this.mom); World.scene.add(this.kid); World.scene.add(this.marker);
+    setPose(this.mom, 'stand'); setPose(this.kid, 'stand');
+    this.mom.rotation.set(0, 0, 0); this.kid.rotation.set(0, 0, 0);
     World.setHome(S.stage, S.furniture);
     World.setSeason(seasonOf(S.day));
     this.mom.visible = this.kid.visible = true;
     this.mom.position.set(S.mom[0], 0, S.mom[1]); this.kid.position.set(S.kid[0], 0, S.kid[1]);
-    this.mom.userData.path = []; this.kidPath = []; this.trail = []; this.pendingLoc = null;
+    this.mom.userData.path = []; this.kidPath = []; this.trail = []; this.pendingLoc = null; this.pendingItem = null;
     this.cam.tx = S.mom[0]; this.cam.tz = S.mom[1];
     if (!S.kidFollow) this.sendKidHome(true);
+    this.warn = {}; this.dead = false;
     document.getElementById('hud').classList.remove('hidden');
-    this.closePanel();
+    document.getElementById('gameover').classList.add('hidden');
+    this.closePanel(); this.closeCard();
     this.paused = false; this.busy = false;
+    this.applyRide();
     setTimeout(() => this.fade(0), 100);
     if (fresh) {
       setTimeout(() => this.toast('Ночь. Денег почти нет. Нужно где-то переночевать…'), 1200);
-      setTimeout(() => this.toast('Кликните по участку (🏠) и выберите «Спать».'), 4500);
+      setTimeout(() => this.toast('Нажмите на участок (🏠) и выберите «Спать».'), 4500);
     }
     this.updateHUD(true);
     this.save();
+    if (fresh || !localStorage.getItem(CP_KEY)) this.saveCheckpoint();
   },
 
   /* ---------------- Сохранение ---------------- */
   save: function () {
-    if (this.mode !== 'game' && this.mode !== 'ending') return;
-    S.mom = [+this.mom.position.x.toFixed(2), +this.mom.position.z.toFixed(2)];
-    S.kid = [+this.kid.position.x.toFixed(2), +this.kid.position.z.toFixed(2)];
+    if (!this.inGame() && this.mode !== 'ending') return;
+    if (this.dead) return;
+    if (this.mode === 'shop') { const d = World.locs.shop.door; S.mom = [d.x, d.z]; S.kid = S.kidFollow ? [d.x + 0.8, d.z + 0.4] : [+this.kid.position.x.toFixed(2), +this.kid.position.z.toFixed(2)]; }
+    else {
+      S.mom = [+this.mom.position.x.toFixed(2), +this.mom.position.z.toFixed(2)];
+      S.kid = [+this.kid.position.x.toFixed(2), +this.kid.position.z.toFixed(2)];
+    }
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { }
   },
-  loadSave: function () { try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { return null; } },
+  saveCheckpoint: function () {
+    this.save();
+    try { localStorage.setItem(CP_KEY, JSON.stringify(S)); } catch (e) { }
+  },
+  loadSave: function () {
+    try {
+      const d = JSON.parse(localStorage.getItem(SAVE_KEY));
+      if (d) return d;
+      return JSON.parse(localStorage.getItem(OLD_SAVE_KEY));
+    } catch (e) { return null; }
+  },
 
   /* ---------------- Ввод ---------------- */
   bindInput: function () {
     const el = this.renderer.domElement;
     let rdrag = false, lx = 0, ly = 0, downX = 0, downY = 0, ldown = false;
-    // Сенсорное управление: тап — идти/выбрать, палец тянуть — вращать камеру, два пальца — приближать и вращать
     const touches = new Map();
     let tTap = false, tDrag = false, tx0 = 0, ty0 = 0, tlx = 0, tly = 0, gesture = null;
     const two = () => { const p = Array.from(touches.values()); return { d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y), a: Math.atan2(p[1].y - p[0].y, p[1].x - p[0].x) }; };
@@ -180,7 +244,7 @@ const Game = {
       touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (touches.size >= 2 && gesture) {
         const g = two();
-        this.cam.dist = clamp(gesture.dist0 * gesture.d0 / Math.max(20, g.d), 7, 70);
+        this.cam.dist = clamp(gesture.dist0 * gesture.d0 / Math.max(20, g.d), 6, 70);
         this.cam.yaw = gesture.yaw0 - (g.a - gesture.a0);
       } else if (touches.size === 1) {
         if (Math.hypot(e.clientX - tx0, e.clientY - ty0) > 12) { tDrag = true; tTap = false; }
@@ -227,15 +291,16 @@ const Game = {
     });
     el.addEventListener('wheel', e => {
       e.preventDefault();
-      this.cam.dist = clamp(this.cam.dist * (e.deltaY > 0 ? 1.12 : 0.89), 7, 70);
+      this.cam.dist = clamp(this.cam.dist * (e.deltaY > 0 ? 1.12 : 0.89), 6, 70);
     }, { passive: false });
     window.addEventListener('keydown', e => {
       if (e.code === 'Space' && this.mode === 'cutscene') { e.preventDefault(); Cutscene.skip(); }
-      if (this.mode !== 'game') return;
+      if (!this.inGame()) return;
       if (e.code === 'KeyQ') this.cam.yaw += 0.15;
       if (e.code === 'KeyE') this.cam.yaw -= 0.15;
-      if (e.code === 'Escape') this.closePanel();
+      if (e.code === 'Escape') { this.closePanel(); this.closeCard(); }
       if (e.code === 'KeyH') this.toggleCut();
+      if (e.code === 'KeyR') this.toggleRide();
     });
   },
 
@@ -246,52 +311,70 @@ const Game = {
     return rc;
   },
   pickLoc: function (x, y) {
-    const rc = this.raycastScreen(x, y);
-    const hits = rc.intersectObjects(World.interactables, false);
-    for (const h of hits) if (h.object.visible) return h.object.userData.locId;
-    return null;
+    if (this.mode === 'shop') { const it = Shop.pick(this.raycastScreen(x, y)); return it ? 'item:' + Shop.items.indexOf(it) : null; }
+    const hit = this.raycastScreen(x, y).intersectObjects(World.interactables, false)[0];
+    return hit ? hit.object.userData.locId : null;
   },
 
   onClick: function (x, y) {
-    if (this.mode !== 'game' || this.busy || MG.active) return;
-    const locId = this.pickLoc(x, y);
-    if (locId) { this.goToLoc(locId); return; }
+    if (!this.inGame() || this.busy || MG.active || this.dead) return;
+    if (this.mode === 'shop') {
+      const it = Shop.pick(this.raycastScreen(x, y));
+      if (it) { this.goToItem(it); return; }
+    } else {
+      const locId = this.pickLoc(x, y);
+      if (locId) { this.goToLoc(locId); return; }
+    }
     const rc = this.raycastScreen(x, y);
     const p = new THREE.Vector3();
     if (rc.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), p)) {
-      this.closePanel();
-      this.pendingLoc = null;
+      this.closePanel(); this.closeCard();
+      this.pendingLoc = null; this.pendingItem = null;
       this.walkTo(p.x, p.z);
     }
   },
 
   walkTo: function (x, z) {
     const m = this.mom.position;
-    const path = World.findPath(m.x, m.z, x, z);
+    const path = this.curNav().findPath(m.x, m.z, x, z);
     this.mom.userData.path = path;
     const last = path[path.length - 1];
-    if (last) { this.marker.position.set(last.x, 0.08, last.z); this.marker.visible = true; this.markerT = 1.2; }
+    if (last) { this.marker.position.set(last.x, 0.12, last.z); this.marker.visible = true; this.markerT = 1.2; }
   },
 
   goToLoc: function (id) {
     const L = World.locs[id]; if (!L) return;
     this.closePanel();
     const m = this.mom.position;
-    if (Math.hypot(m.x - L.door.x, m.z - L.door.z) < 2.2) { this.pendingLoc = null; this.mom.userData.path = []; this.openPanel(id); return; }
+    if (Math.hypot(m.x - L.door.x, m.z - L.door.z) < 2.2) { this.pendingLoc = null; this.mom.userData.path = []; this.arrive(id); return; }
     this.pendingLoc = id;
     this.walkTo(L.door.x, L.door.z);
+  },
+  arrive: function (id) {
+    if (id === 'shop') { this.enterShop(); return; }
+    this.openPanel(id);
   },
 
   /* ---------------- Цикл ---------------- */
   loop: function () {
     requestAnimationFrame(() => this.loop());
     const dt = Math.min(this.clock.getDelta(), 0.05);
+    this.frame(dt);
+  },
+  frame: function (dt) {
     let scene = World.scene;
+    const cityAlive = this.mode !== 'cutscene' || Cutscene.phase === 'street';
+    if (cityAlive) {
+      Traffic.peds = this.mode === 'game' ? [this.mom.position, this.kid.position] : [];
+      Traffic.update(dt); World.updateNPCs(dt);
+    }
     if (this.mode === 'cutscene') { Cutscene.update(dt); scene = Cutscene.scene(); }
     else if (this.mode === 'menu') this.updateMenu(dt);
-    else if (this.mode === 'game') this.updateGame(dt);
+    else if (this.mode === 'game' || this.mode === 'shop') { this.updateGame(dt); scene = this.curScene(); }
     else if (this.mode === 'ending') { Ending.update(dt); this.animActors(dt); }
+    else if (this.mode === 'over') this.updateOver(dt);
     if (MG.active) MG.update(dt);
+    if (this.selfTesting) return;
     this.renderer.render(scene, this.camera);
     this.updateLabels();
   },
@@ -299,52 +382,78 @@ const Game = {
   updateMenu: function (dt) {
     this.menuT = (this.menuT || 0) + dt;
     const a = this.menuT * 0.05;
-    this.camera.position.set(Math.sin(a) * 34, 16, -2 + Math.cos(a) * 34);
-    this.camera.lookAt(0, 0, -6);
-    World.updateTime(17.6, { x: 0, z: -6 }, dt);
+    this.camera.position.set(Math.sin(a) * 34, 16, -6 + Math.cos(a) * 34);
+    this.camera.lookAt(0, 0, -8);
+    World.updateTime(18.6, { x: 0, z: -8 }, dt);
+  },
+
+  momSpeed: function () {
+    if (S.riding && this.vehId) return VEHICLES[this.vehId].speed;
+    return (S.energy < 15 ? 2.6 : WALK_SPEED) * (S.momHunger <= 0 ? 0.8 : 1);
   },
 
   updateGame: function (dt) {
-    const running = !this.paused && !this.busy && !MG.active;
+    const running = !this.paused && !this.busy && !MG.active && !this.dead;
     if (running) {
       this.advance(dt * TIME_SPEED, 'awake');
+      if (this.dead) return;
       if (S.energy <= 0 && !this.busy) this.faint();
     }
+    const inShop = this.mode === 'shop';
     // движение мамы
     const mom = this.mom, path = mom.userData.path;
     let moving = false;
-    if (path.length && !this.busy && !MG.active) {
+    this.waiting = false;
+    if (path.length && !this.busy && !MG.active && !this.dead) {
       const p = path[0];
       const dx = p.x - mom.position.x, dz = p.z - mom.position.z, d = Math.hypot(dx, dz);
-      const speed = (S.energy < 15 ? 2.6 : 4.4) * (S.momHunger <= 0 ? 0.8 : 1);
-      const step = speed * dt;
-      if (d <= step) { mom.position.x = p.x; mom.position.z = p.z; path.shift(); }
-      else { mom.position.x += dx / d * step; mom.position.z += dz / d * step; faceTo(mom, p.x, p.z, Math.min(1, dt * 12)); }
-      moving = true;
-      if (!path.length && this.pendingLoc) {
-        const id = this.pendingLoc; this.pendingLoc = null;
-        const L = World.locs[id]; faceTo(mom, L.x, L.z);
-        this.openPanel(id);
+      const step = this.momSpeed() * dt;
+      const nx = d <= step ? p.x : mom.position.x + dx / d * step, nz = d <= step ? p.z : mom.position.z + dz / d * step;
+      if (!inShop && !Traffic.mayStep(mom.position.x, mom.position.z, nx, nz)) {
+        this.waiting = true;
+        faceTo(mom, p.x, p.z, Math.min(1, dt * 6));
+        if (!this.waitToastT || performance.now() - this.waitToastT > 15000) { this.waitToastT = performance.now(); this.toast('🚦 Ждём зелёный свет для пешеходов…'); }
+      } else {
+        mom.position.x = nx; mom.position.z = nz;
+        if (d <= step) path.shift(); else faceTo(mom, p.x, p.z, Math.min(1, dt * 12));
+        moving = true;
       }
+      if (!path.length) this.onPathEnd();
     }
-    animPerson(mom, moving, dt, 9);
+    if (!S.riding || !this.vehId) animPerson(mom, moving, dt, 9 * Math.min(1.4, this.momSpeed() / WALK_SPEED));
+    else animPerson(mom, false, dt);
+    if (!inShop) mom.position.y = World.groundY(mom.position.x, mom.position.z);
+    else mom.position.y = 0;
+    this.updateVehicle(dt, moving);
     this.updateKid(dt, moving);
-    // маркер
+    if (!inShop) {
+      this.updateCourier(dt);
+      this.checkTraffic();
+      if (this.dead) return;
+    } else if (mom.position.z > Shop.exitPt.z + 0.3 && !this.busy) { this.exitShop(); return; }
     if (this.marker.visible) { this.markerT -= dt; this.marker.material.opacity = Math.max(0, this.markerT / 1.2); if (this.markerT <= 0 || !path.length) this.marker.visible = false; }
     this.updateCamera(dt);
-    World.updateTime(S.time, this.cam.tz !== undefined ? { x: this.cam.tx, z: this.cam.tz } : mom.position, dt);
-    this.applyCutaway();
-    // HUD и автосохранение
+    if (!inShop) { World.updateTime(S.time, { x: this.cam.tx, z: this.cam.tz }, dt); this.applyCutaway(); }
     this.hudT = (this.hudT || 0) - dt;
     if (this.hudT <= 0) { this.hudT = 0.25; this.updateHUD(); }
     this.saveT = (this.saveT || 0) + dt;
     if (this.saveT > 15) { this.saveT = 0; this.save(); }
-    // подсветка зданий под курсором
     this.hoverT = (this.hoverT || 0) - dt;
     if (this.hoverT <= 0 && this.mouseX !== undefined) {
       this.hoverT = 0.1;
       this.hoverId = this.pickLoc(this.mouseX, this.mouseY);
       this.renderer.domElement.style.cursor = this.hoverId ? 'pointer' : 'default';
+    }
+  },
+  onPathEnd: function () {
+    if (this.pendingLoc) {
+      const id = this.pendingLoc; this.pendingLoc = null;
+      const L = World.locs[id]; faceTo(this.mom, L.x, L.z);
+      this.arrive(id);
+    } else if (this.pendingItem) {
+      const it = this.pendingItem; this.pendingItem = null;
+      faceTo(this.mom, it.x, it.z);
+      this.openCard(it);
     }
   },
 
@@ -354,13 +463,74 @@ const Game = {
     const c = this.cam, m = this.mom.position;
     const k = Math.min(1, dt * 4);
     c.tx += (m.x - c.tx) * k; c.tz += (m.z - c.tz) * k;
+    let yaw = c.yaw, dist = c.dist;
+    if (this.mode === 'shop') {
+      // камера в магазине — со стороны входа, чтобы стены не мешали
+      c.yaw = clamp(c.yaw, -0.9, 0.9); yaw = c.yaw;
+      dist = clamp(c.dist, 6, 17);
+    }
     const cp = Math.cos(c.pitch);
-    this.camera.position.set(c.tx + Math.sin(c.yaw) * cp * c.dist, Math.sin(c.pitch) * c.dist, c.tz + Math.cos(c.yaw) * cp * c.dist);
+    this.camera.position.set(c.tx + Math.sin(yaw) * cp * dist, Math.sin(c.pitch) * dist, c.tz + Math.cos(yaw) * cp * dist);
     this.camera.lookAt(c.tx, 0.8, c.tz);
   },
 
+  /* ---------------- Дорога: машины ---------------- */
+  checkTraffic: function () {
+    if (this.dead || this.busy) return;
+    const inCar = S.riding && this.vehId && makeVehicleInfo(this.vehId).hidden;
+    if (!inCar && Traffic.hitTest(this.mom.position.x, this.mom.position.z, 0.2)) { this.hitByCar('mom'); return; }
+    if (this.kid.visible && this.kid.parent === World.scene && Traffic.hitTest(this.kid.position.x, this.kid.position.z, 0.15)) this.hitByCar('kid');
+  },
+  hitByCar: function (who) {
+    Sfx.crash();
+    const o = who === 'mom' ? this.mom : this.kid;
+    this.lastHit = who + ' @' + o.position.x.toFixed(1) + ',' + o.position.z.toFixed(1) + ' cw=' + (Traffic.crosswalkAt(o.position.x, o.position.z) || {}).name + ' sigA=' + Traffic.sig.inter.t.toFixed(1) + ' a1=' + Traffic.sig.a1.t.toFixed(1) + ' a2=' + Traffic.sig.a2.t.toFixed(1) + ' b1=' + Traffic.sig.b1.t.toFixed(1) + ' cars:' + Traffic.cars.filter(c => c.v > 0.8 && Math.abs((c.lane.axis === 'x' ? o.position.x : o.position.z) - c.s) < 4).map(c => (c.bus ? 'BUS ' : '') + c.lane.axis + c.lane.dir + ' s=' + c.s.toFixed(1) + ' v=' + c.v.toFixed(1)).join(';');
+    o.rotation.x = -Math.PI / 2; o.position.y = 0.2;
+    this.gameOver(who === 'mom' ? 'Маму сбила машина. Переходите дорогу только по «зебре» на зелёный свет!' : 'Малыша сбила машина. Переходите дорогу только по «зебре» на зелёный свет!', true);
+  },
+
+  /* ---------------- Свой транспорт ---------------- */
+  bestVehicle: function () { return VEH_ORDER.find(v => S.vehicles[v]) || null; },
+  toggleRide: function () {
+    if (this.mode !== 'game' || this.busy) return;
+    const v = this.bestVehicle();
+    if (!v) { this.toast('Своего транспорта пока нет. Самокат и другое можно купить в 🛒 Универмаге.', 'bad'); return; }
+    S.riding = !S.riding;
+    this.applyRide();
+    this.toast(S.riding ? VEHICLES[v].icon + ' Мама едет: ' + VEHICLES[v].name + (S.kidFollow ? ' (малыш с ней)' : '') : '🚶 Мама идёт пешком');
+    this.updateHUD(true);
+  },
+  applyRide: function () {
+    const v = S && S.riding ? this.bestVehicle() : null;
+    if (!v) { if (S) S.riding = false; }
+    if (this.vehMesh && this.vehId !== v) { this.vehMesh.parent && this.vehMesh.parent.remove(this.vehMesh); this.vehMesh = null; }
+    this.vehId = v;
+    if (v && !this.vehMesh) { this.vehMesh = makeVehicle(v); World.scene.add(this.vehMesh); }
+    const info = v ? makeVehicleInfo(v) : null;
+    if (!v) {
+      if (this.mom.userData.pose !== 'stand') setPose(this.mom, 'stand');
+      this.mom.position.y = 0; this.mom.visible = this.inGame() || this.mode === 'ending';
+      if (this.kid.userData.pose !== 'stand') { setPose(this.kid, 'stand'); this.kid.position.y = 0; this.trail = []; }
+      this.kid.visible = true;
+      return;
+    }
+    this.vehMesh.visible = this.mode === 'game';
+    setPose(this.mom, info.pose === 'hidden' ? 'stand' : info.pose);
+    this.mom.visible = info.pose !== 'hidden';
+  },
+  updateVehicle: function (dt, moving) {
+    if (!S.riding || !this.vehId || !this.vehMesh || this.mode !== 'game') return;
+    const u = this.vehMesh.userData, m = this.mom;
+    const gy = World.groundY(m.position.x, m.position.z);
+    this.vehMesh.position.set(m.position.x, gy, m.position.z);
+    this.vehMesh.rotation.y = m.rotation.y;
+    m.position.y = gy + (u.momY || 0);
+    if (u.pose === 'ride' && moving) { m.userData.legL.rotation.x = -1.45 + Math.sin(performance.now() / 120) * 0.35; m.userData.legR.rotation.x = -1.45 - Math.sin(performance.now() / 120) * 0.35; }
+    this.vehMesh.traverse(o => { if (o.geometry && o.geometry.type === 'TorusGeometry' && moving) o.rotation.x += dt * 12; });
+  },
+
   /* ---------------- Малыш ---------------- */
-  kidNear: function () { return Math.hypot(this.kid.position.x - this.mom.position.x, this.kid.position.z - this.mom.position.z) < 5; },
+  kidNear: function () { return this.mode === 'shop' ? S.kidFollow : Math.hypot(this.kid.position.x - this.mom.position.x, this.kid.position.z - this.mom.position.z) < 5; },
   kidHomeSpot: function () {
     if (S.stage === 0) return { x: 0.9, z: 0.9 };
     const d = World.locs.home.door;
@@ -368,12 +538,33 @@ const Game = {
   },
   sendKidHome: function (instant) {
     const h = this.kidHomeSpot();
+    if (this.kid.parent !== World.scene) World.scene.add(this.kid);
+    if (this.kid.userData.pose !== 'stand') setPose(this.kid, 'stand');
+    this.kid.position.y = 0; this.kid.visible = true;
     if (instant) { this.kid.position.set(h.x, 0, h.z); this.kidPath = []; }
-    else this.kidPath = World.findPath(this.kid.position.x, this.kid.position.z, h.x, h.z);
+    else this.kidPath = World.nav.findPath(this.kid.position.x, this.kid.position.z, h.x, h.z);
   },
   updateKid: function (dt, momMoving) {
     const kid = this.kid, mom = this.mom;
     let moving = false;
+    const riding = S.riding && this.vehId && this.mode === 'game';
+    if (S.kidFollow && riding) {
+      const u = this.vehMesh.userData;
+      if (u.pose === 'hidden') { kid.visible = false; kid.position.set(mom.position.x, 0, mom.position.z); }
+      else {
+        kid.visible = true;
+        const want = u.pose === 'stand_ride' ? 'stand' : 'ride';
+        if (kid.userData.pose !== want) setPose(kid, want);
+        const off = new THREE.Vector3(u.kid[0], 0, u.kid[2]).applyAxisAngle(new THREE.Vector3(0, 1, 0), mom.rotation.y);
+        kid.position.set(mom.position.x + off.x, this.vehMesh.position.y + u.kid[1] - (want === 'ride' ? 0.2 : 0), mom.position.z + off.z);
+        kid.rotation.y = mom.rotation.y;
+      }
+      this.trail = [];
+      animPerson(kid, false, dt);
+      return;
+    }
+    if (kid.userData.pose !== 'stand' && kid.userData.pose !== 'carry') { setPose(kid, 'stand'); kid.position.y = 0; }
+    if (!kid.visible && this.inGame()) { kid.visible = true; kid.position.set(mom.position.x + 0.8, 0, mom.position.z + 0.5); }
     if (S.kidFollow) {
       const last = this.trail[this.trail.length - 1];
       if (!last || Math.hypot(last.x - mom.position.x, last.z - mom.position.z) > 0.3) this.trail.push({ x: mom.position.x, z: mom.position.z });
@@ -385,32 +576,40 @@ const Game = {
         while (t && Math.hypot(t.x - kid.position.x, t.z - kid.position.z) < 0.35 && this.trail.length > 1) { this.trail.shift(); t = this.trail[0]; }
         if (!t) t = { x: mom.position.x, z: mom.position.z };
         const dx = t.x - kid.position.x, dz = t.z - kid.position.z, d = Math.hypot(dx, dz);
-        const speed = dm > 4 ? 5.6 : 4.3;
+        const speed = Math.max(dm > 4 ? 5.6 : 4.3, this.momSpeed() * 1.05);
         if (d > 0.01) {
           const step = Math.min(d, speed * dt);
-          kid.position.x += dx / d * step; kid.position.z += dz / d * step;
+          const nx = kid.position.x + dx / d * step, nz = kid.position.z + dz / d * step;
+          if (this.mode === 'shop' || Traffic.mayStep(kid.position.x, kid.position.z, nx, nz)) {
+            kid.position.x = nx; kid.position.z = nz;
+            moving = true;
+          }
           faceTo(kid, t.x, t.z, Math.min(1, dt * 12));
-          moving = true;
         }
       } else { this.trail = this.trail.slice(-3); faceTo(kid, mom.position.x, mom.position.z, Math.min(1, dt * 3)); }
     } else if (this.kidPath.length) {
       const p = this.kidPath[0];
       const dx = p.x - kid.position.x, dz = p.z - kid.position.z, d = Math.hypot(dx, dz), step = 3.8 * dt;
-      if (d <= step) { kid.position.x = p.x; kid.position.z = p.z; this.kidPath.shift(); }
-      else { kid.position.x += dx / d * step; kid.position.z += dz / d * step; faceTo(kid, p.x, p.z, Math.min(1, dt * 12)); }
-      moving = true;
+      const nx = d <= step ? p.x : kid.position.x + dx / d * step, nz = d <= step ? p.z : kid.position.z + dz / d * step;
+      if (Traffic.mayStep(kid.position.x, kid.position.z, nx, nz)) {
+        kid.position.x = nx; kid.position.z = nz;
+        if (d <= step) this.kidPath.shift();
+        moving = true;
+      }
+      faceTo(kid, p.x, p.z, Math.min(1, dt * 12));
     } else {
-      // играет дома
       const t = performance.now() / 1000;
       kid.userData.armR.rotation.x = -0.8 + Math.sin(t * 4) * 0.5;
       kid.rotation.y += Math.sin(t * 0.7) * dt * 0.6;
     }
+    kid.position.y = this.mode === 'shop' ? 0 : World.groundY(kid.position.x, kid.position.z);
     animPerson(kid, moving, dt, 13);
   },
   toggleKid: function () {
+    if (this.mode === 'shop') { this.toast('Сначала выйдите из магазина.'); return; }
     if (S.kidFollow) {
       S.kidFollow = false; this.sendKidHome(false);
-      this.toast('Малыш остался дома. Ему будет скучнее, но вы будете работать быстрее.');
+      this.toast('Малыш пошёл домой. Ему будет скучнее, зато работа займёт меньше времени.');
     } else {
       if (!this.kidNear()) { this.toast('Малыш дома. Сначала дойдите до него.', 'bad'); return; }
       S.kidFollow = true; this.trail = []; this.kidPath = [];
@@ -425,44 +624,104 @@ const Game = {
   },
   kidMoodDecay: function (late) {
     let d;
-    if (S.kidFollow) d = 1.0;
-    else d = 3.2 - HOUSES[S.stage].comfort - (hasF('toys') ? 1 : 0) - (hasF('rug') ? 0.4 : 0) - (hasF('tv') ? 0.9 : 0);
-    if (late) d += 1.5;
-    return Math.max(0.2, d);
+    if (S.kidFollow) d = 0.4;
+    else d = Math.max(0.1, 1.6 - HOUSES[S.stage].comfort * 0.5 - (hasF('toys') ? 0.6 : 0) - (hasF('rug') ? 0.2 : 0) - (hasF('tv') ? 0.5 : 0));
+    if (late) d += 0.5;
+    if (S.kidHunger < 20) d += 1.5;
+    return d;
   },
   advance: function (h, mode) {
     const sleeping = mode === 'sleep' || mode === 'faint';
     const late = S.time >= 23 || S.time < 5;
-    S.momHunger -= (sleeping ? 1.4 : 3.5) * h;
-    S.kidHunger -= (sleeping ? 1.4 : 4) * h;
+    S.momHunger -= (sleeping ? 0.5 : 1.4) * h;
+    S.kidHunger -= (sleeping ? 0.5 : 1.7) * h;
     if (mode === 'sleep') S.energy += this.sleepRate() * h;
     else if (mode === 'faint') S.energy += 3 * h;
-    else S.energy -= (late ? 9 : 3.5) * h * (S.momHunger <= 0 ? 1.8 : 1);
+    else S.energy -= (late ? 4 : 1.5) * h * (S.momHunger <= 0 ? 1.6 : 1);
     let md;
-    if (sleeping) md = S.stage > 0 ? 1 + HOUSES[S.stage].comfort * 0.5 + (hasF('crib') ? 1 : 0) : -1;
+    if (sleeping) md = S.stage > 0 ? 0.5 + HOUSES[S.stage].comfort * 0.5 + (hasF('crib') ? 1 : 0) : -0.3;
     else md = -this.kidMoodDecay(late);
-    if (S.kidHunger <= 0) md -= 5;
     S.kidMood += md * h;
+    // здоровье
+    if (S.momHunger <= 0) S.momHealth -= 5 * h; else if (S.momHunger > 30) S.momHealth += 4 * h;
+    if (S.kidHunger <= 0) S.kidHealth -= 6 * h; else if (S.kidHunger > 30) S.kidHealth += 4 * h;
     S.time += h;
     while (S.time >= 24) { S.time -= 24; S.day++; this.newDay(); }
     S.momHunger = clamp(S.momHunger, 0, 100); S.kidHunger = clamp(S.kidHunger, 0, 100);
     S.energy = clamp(S.energy, 0, 100); S.kidMood = clamp(S.kidMood, 0, 100);
-    // предупреждения
-    this.warnT = (this.warnT || 0) - h;
-    if (this.warnT <= 0 && mode === 'awake') {
-      if (S.kidHunger < 15) { this.toast('Малыш плачет — он голоден!', 'bad'); this.warnT = 2; }
-      else if (S.momHunger < 12) { this.toast('Мама очень голодна.', 'bad'); this.warnT = 2; }
-      else if (S.energy < 12) { this.toast('Мама еле держится на ногах. Пора спать!', 'bad'); this.warnT = 2; }
-    }
+    S.momHealth = clamp(S.momHealth, 0, 100); S.kidHealth = clamp(S.kidHealth, 0, 100);
+    if (S.momHealth <= 0 && !this.dead) { this.gameOver('Мама слишком долго голодала и не выдержала истощения. Не забывайте есть!'); return; }
+    if (S.kidHealth <= 0 && !this.dead) { this.gameOver('Малыш слишком долго голодал и не выжил. Кормите малыша вовремя!'); return; }
+    this.checkWarnings(mode);
   },
-  advanceSteps: function (hours, mode) { let left = hours; while (left > 0.0001) { const h = Math.min(0.25, left); this.advance(h, mode); left -= h; } },
+  checkWarnings: function (mode) {
+    if (mode !== 'awake' || this.selfTesting) return;
+    const lv = (v, th) => { let n = 0; for (const t of th) if (v <= t) n++; return n; };
+    const H = [40, 20, 10, 0.001];
+    const msgs = {
+      kidHunger: ['Малыш проголодался 🍼', 'Малыш хнычет — он очень голоден!', 'Малыш плачет от голода! Срочно покормите!', '⚠ Малыш голодает — его здоровье падает!'],
+      momHunger: ['Мама проголодалась.', 'Мама очень голодна.', 'У мамы кружится голова от голода!', '⚠ Мама голодает — здоровье падает!'],
+      energy: ['Мама устала.', 'Мама еле держится на ногах. Пора спать!'],
+      momHealth: ['❤ Здоровье мамы ухудшается.', '❤ Маме плохо! Срочно поешьте!', '❤ Мама на грани! Ещё немного — и всё…'],
+      kidHealth: ['❤ Малыш ослаб от голода.', '❤ Малышу очень плохо! Срочно покормите!', '❤ Малыш на грани! Срочно еду!']
+    };
+    const th = { kidHunger: H, momHunger: H, energy: [20, 10], momHealth: [75, 50, 25], kidHealth: [75, 50, 25] };
+    for (const k in th) {
+      const l = lv(S[k], th[k]), prev = this.warn[k] || 0;
+      if (l > prev) { this.toast(msgs[k][l - 1], l >= 2 ? 'bad' : ''); if (l >= 3 || k.indexOf('Health') > 0) Sfx.alarm(); }
+      this.warn[k] = l;
+    }
+    // баннер и мигание
+    const crit = [];
+    if (S.kidHunger <= 0) crit.push('Малыш голодает!'); else if (S.kidHunger < 10) crit.push('Малыш очень голоден!');
+    if (S.momHunger <= 0) crit.push('Мама голодает!'); else if (S.momHunger < 10) crit.push('Мама очень голодна!');
+    if (S.kidHealth < 70) crit.push('Здоровье малыша: ' + Math.round(S.kidHealth) + '%');
+    if (S.momHealth < 70) crit.push('Здоровье мамы: ' + Math.round(S.momHealth) + '%');
+    this.setAlert(crit.length ? '⚠ ' + crit.join(' · ') + ' — нужна еда (🛒 Универмаг)' : null);
+    const minH = Math.min(S.momHealth, S.kidHealth);
+    this.setVignette(minH < 50 ? (50 - minH) / 50 : 0);
+    if ((S.kidHunger <= 0 || S.momHunger <= 0) && performance.now() - (this.beepT || 0) > 6000) { this.beepT = performance.now(); Sfx.alarm(); }
+  },
+  setAlert: function (text) {
+    const el = document.getElementById('alert');
+    if (!text) { el.classList.add('hidden'); return; }
+    if (el.textContent !== text) el.textContent = text;
+    el.classList.remove('hidden');
+  },
+  setVignette: function (v) { document.getElementById('vignette').style.opacity = v.toFixed(2); },
+  advanceSteps: function (hours, mode) { let left = hours; while (left > 0.0001 && !this.dead) { const h = Math.min(0.25, left); this.advance(h, mode); left -= h; } },
+
+  /* ---------------- Деньги и учёт ---------------- */
+  earn: function (n, cat) { S.money += n; S.ledger.inc[cat] = (S.ledger.inc[cat] || 0) + n; },
+  spend: function (n, cat) { S.money -= n; S.ledger.exp[cat] = (S.ledger.exp[cat] || 0) + n; },
+  canPay: function (n) {
+    if (S.money < 0) { this.toast('У вас долг (' + S.money + ' 💰). Сначала заработайте денег.', 'bad'); Sfx.bad(); return false; }
+    if (S.money < n) { this.toast('Не хватает денег: нужно ' + n + ' 💰.', 'bad'); Sfx.bad(); return false; }
+    return true;
+  },
+  upkeep: function () { let u = 0; for (const v in S.vehicles) if (S.vehicles[v]) u += VEHICLES[v].upkeep; return u; },
+  dailyCosts: function () { return BILLS[S.stage] + this.upkeep(); },
   newDay: function () {
+    const b = BILLS[S.stage];
+    if (b) { const el = Math.round(b * 0.55); this.spend(el, '💡 Свет'); this.spend(b - el, '🚿 Вода'); }
+    const u = this.upkeep(); if (u) this.spend(u, '⛽ Бензин и ремонт');
+    S.lastDay = { day: S.day - 1, inc: S.ledger.inc, exp: S.ledger.exp, money: S.money };
+    S.ledger = { inc: {}, exp: {} };
+    this.pendingSummary = true;
+    if (S.money < 0) setTimeout(() => this.toast('Денег не хватило на счета — у вас долг ' + S.money + ' 💰.', 'bad'), 600);
     const se = seasonOf(S.day);
     if (seasonOf(S.day - 1) !== se) {
       World.setSeason(se);
       const extra = se === 1 ? ' Открыта сезонная работа — посыпать дорожки песком в парке.' : '';
       this.toast('Наступила ' + SEASONS[se].toLowerCase() + '.' + extra);
     }
+    if (!this.busy && this.inGame() && !this.selfTesting) setTimeout(() => this.showDaySummary(), 300);
+  },
+  showDaySummary: function () {
+    if (!this.pendingSummary || !S.lastDay) return;
+    this.pendingSummary = false;
+    if (MG.active || this.dead) return;
+    this.openPanel('daysum');
   },
 
   sleep: function () {
@@ -478,7 +737,9 @@ const Game = {
     setTimeout(() => {
       const e0 = S.energy;
       this.advanceSteps(hours, 'sleep');
+      if (this.dead) return;
       if (night && hasF('crib')) S.kidMood = clamp(S.kidMood + 10, 0, 100);
+      if (S.riding) { S.riding = false; this.applyRide(); }
       const d = World.locs.home.door;
       this.mom.position.set(d.x, 0, d.z); this.mom.userData.path = [];
       if (S.kidFollow) { this.kid.position.set(d.x + 0.8, 0, d.z + 0.5); this.trail = []; }
@@ -490,102 +751,360 @@ const Game = {
       let msg = (night ? 'Доброе утро! День ' + S.day + '.' : 'Мама немного вздремнула.') + ' Энергия +' + gained + '.';
       if (S.stage === 0) msg += ' Спать на голой земле холодно…';
       this.toast(msg, 'good');
+      this.warn = {};
       this.updateHUD(true);
-      this.save();
+      if (night) this.saveCheckpoint(); else this.save();
+      if (this.pendingSummary) setTimeout(() => this.showDaySummary(), 500);
     }, 900);
   },
   faint: function () {
-    this.busy = true; this.closePanel();
-    this.toast('Мама без сил уснула прямо на месте…', 'bad');
+    this.busy = true; this.closePanel(); this.closeCard();
+    this.toast('Мама без сил уснула прямо на месте… (здоровье −5)', 'bad');
     this.fade(1);
     setTimeout(() => {
       const t = S.time;
       const hours = (t >= 19 || t < 5) ? (t >= 19 ? 24 - t + 7 : 7 - t) : 4;
       this.advanceSteps(hours, 'faint');
+      if (this.dead) return;
       S.energy = Math.max(S.energy, 25);
+      S.momHealth = clamp(S.momHealth - 5, 0, 100);
       S.kidMood = clamp(S.kidMood - 10, 0, 100);
       this.fade(0); this.busy = false; this.updateHUD(true); this.save();
+      if (this.pendingSummary) setTimeout(() => this.showDaySummary(), 500);
     }, 1200);
   },
 
+  /* ---------------- Конец игры ---------------- */
+  gameOver: function (reason, crash) {
+    if (this.dead) return;
+    this.dead = true;
+    this.stopCourier(true);
+    this.closePanel(); this.closeCard();
+    if (MG.active) { MG.active = false; MG.state = 'idle'; MG.el.classList.add('hidden'); }
+    this.mom.userData.path = [];
+    this.setAlert(null);
+    const cp = localStorage.getItem(CP_KEY);
+    if (cp) localStorage.setItem(SAVE_KEY, cp); else localStorage.removeItem(SAVE_KEY);
+    let cpDay = null; try { cpDay = cp ? JSON.parse(cp).day : null; } catch (e) { }
+    this.overT = 0; this.mode = 'over';
+    if (!crash) { Sfx.bad(); }
+    const f = document.getElementById('fade'); f.classList.add('red');
+    this.fade(crash ? 0.55 : 0.75);
+    document.getElementById('go-reason').textContent = reason;
+    document.getElementById('hud').classList.add('hidden');
+    const lb = document.getElementById('go-load');
+    if (cpDay) { lb.textContent = '↺ Загрузить сохранение (утро дня ' + cpDay + ')'; lb.classList.remove('hidden'); }
+    else lb.classList.add('hidden');
+    setTimeout(() => document.getElementById('gameover').classList.remove('hidden'), this.selfTesting ? 0 : 1400);
+  },
+  updateOver: function (dt) {
+    this.overT += dt;
+    // камера медленно отъезжает
+    this.cam.dist = Math.min(this.cam.dist + dt * 0.8, 30);
+    this.updateCamera(0);
+    World.updateTime(S.time, { x: this.cam.tx, z: this.cam.tz }, dt);
+  },
+  loadAfterDeath: function () {
+    document.getElementById('gameover').classList.add('hidden');
+    document.getElementById('fade').classList.remove('red');
+    this.mom.rotation.set(0, 0, 0); this.kid.rotation.set(0, 0, 0);
+    this.dead = false;
+    this.continueGame();
+  },
+  menuAfterDeath: function () {
+    document.getElementById('gameover').classList.add('hidden');
+    document.getElementById('fade').classList.remove('red');
+    this.fade(0, 0);
+    this.mom.rotation.set(0, 0, 0); this.kid.rotation.set(0, 0, 0);
+    this.dead = false;
+    this.showMenu();
+  },
+
   /* ---------------- Еда ---------------- */
-  atHome: function () { const d = World.locs.home.door; return Math.hypot(this.mom.position.x - d.x, this.mom.position.z - d.z) < 6; },
+  atHome: function () { const d = World.locs.home.door; return this.mode === 'game' && Math.hypot(this.mom.position.x - d.x, this.mom.position.z - d.z) < 6; },
   eat: function (who) {
-    if (this.busy) return;
+    if (this.busy || this.dead) return;
     const stat = who === 'mom' ? 'momHunger' : 'kidHunger';
     if (who === 'kid' && !this.kidNear()) { this.toast('Малыш далеко — подойдите к нему.', 'bad'); return; }
     if (S[stat] > 92) { this.toast(who === 'mom' ? 'Мама не голодна.' : 'Малыш сыт и отворачивается от ложки 🙂'); return; }
-    const order = who === 'mom' ? ['lunch', 'porridge', 'bread', 'milk'] : ['milk', 'porridge', 'lunch', 'bread'];
+    const order = who === 'mom' ? ['lunch', 'porridge', 'bread', 'fruit', 'milk'] : ['milk', 'porridge', 'lunch', 'bread', 'fruit', 'candy'];
     const id = order.find(f => S.inv[f] > 0);
-    if (!id) { this.toast('Нет еды! Купите в магазине «Продукты».', 'bad'); return; }
+    if (!id) { this.toast('Нет еды! Купите в 🛒 Универмаге.', 'bad'); return; }
     let mult = 1;
     if (this.atHome()) mult += (hasF('table') ? 0.15 : 0) + (hasF('stove') ? 0.35 : 0);
     S.inv[id]--;
     S[stat] = clamp(S[stat] + FOODS[id][who] * mult, 0, 100);
-    if (who === 'kid') S.kidMood = clamp(S.kidMood + 2 + (hasF('table') && this.atHome() ? 4 : 0), 0, 100);
+    if (who === 'kid') S.kidMood = clamp(S.kidMood + 2 + (FOODS[id].mood || 0) + (hasF('table') && this.atHome() ? 4 : 0), 0, 100);
     Sfx.blip();
     this.toast((who === 'mom' ? 'Мама съела: ' : 'Малыш поел: ') + FOODS[id].icon + ' ' + FOODS[id].name + (mult > 1 ? ' (дома сытнее!)' : ''));
-    this.updateHUD(true); if (this.panelLoc) this.openPanel(this.panelLoc);
+    this.updateHUD(true); if (this.panelLoc && this.panelLoc !== 'daysum' && this.panelLoc !== 'fin') this.openPanel(this.panelLoc);
   },
-  buyFood: function (id) {
-    const f = FOODS[id];
-    if (S.money < f.price) { this.toast('Не хватает денег.', 'bad'); Sfx.bad(); return; }
-    S.money -= f.price; S.inv[id]++;
-    Sfx.coin(); this.updateHUD(true); this.openPanel('shop');
+  treat: function () {
+    if (!this.kidNear()) { this.toast('Малыш далеко.', 'bad'); return; }
+    const id = ['candy', 'fruit'].find(f => S.inv[f] > 0);
+    if (!id) { this.toast('Нет ни конфет, ни фруктов.', 'bad'); return; }
+    S.inv[id]--; S.kidMood = clamp(S.kidMood + FOODS[id].mood + 2, 0, 100); S.kidHunger = clamp(S.kidHunger + FOODS[id].kid, 0, 100);
+    Sfx.blip(); this.toast('Малыш радуется: ' + FOODS[id].icon + ' 😊', 'good'); this.updateHUD(true);
+  },
+  buyFood: function (id, n) {
+    n = n || 1;
+    const f = FOODS[id], cost = f.price * n;
+    if (!this.canPay(cost)) return false;
+    this.spend(cost, '🍞 Еда'); S.inv[id] += n;
+    Sfx.buy(); this.updateHUD(true);
+    return true;
   },
   play: function () {
     if (!this.kidNear()) { this.toast('Малыш далеко.', 'bad'); return; }
-    if (S.energy < 8) { this.toast('Нет сил играть…', 'bad'); return; }
+    if (S.energy < 6) { this.toast('Нет сил играть…', 'bad'); return; }
+    if (this.mode === 'shop') { this.toast('В магазине не поиграешь — выйдите на улицу.'); return; }
     this.closePanel(); this.busy = true; this.fade(1);
     setTimeout(() => {
       this.advanceSteps(1, 'awake');
-      S.energy = clamp(S.energy - 4, 0, 100);
-      S.kidMood = clamp(S.kidMood + 18 + (hasF('toys') ? 8 : 0), 0, 100);
+      S.energy = clamp(S.energy - 3, 0, 100);
+      const add = 35 + (hasF('toys') ? 15 : 0);
+      S.kidMood = clamp(S.kidMood + add, 0, 100);
       this.fade(0); this.busy = false;
-      this.toast('Вы с малышом весело поиграли 💛', 'good'); this.updateHUD(true);
+      this.toast('Вы с малышом весело поиграли 💛 (настроение +' + add + ')', 'good'); this.updateHUD(true);
     }, 700);
   },
 
   /* ---------------- Работа ---------------- */
   jobAvailable: function (J) {
     if (S.exp < J.minExp) return 'Нужен опыт: ' + J.minExp + ' ⭐';
+    if (S.stage < J.minStage) return 'Берут только с жильём: нужен «' + HOUSES[J.minStage].name + '»';
     if (J.winter && seasonOf(S.day) !== 1) return 'Только зимой';
     if (S.time < J.open[0] || S.time >= J.open[1]) return 'Открыто с ' + J.open[0] + ':00 до ' + J.open[1] + ':00';
     if (S.energy < J.energy) return 'Мало энергии (нужно ' + J.energy + ')';
+    if (this.courier) return 'Сначала закончите доставку';
     return null;
   },
   payFor: function (J, sc) { return Math.round(J.pay * (0.3 + 0.9 * sc) * (S.kidMood < 20 ? 0.85 : 1)); },
   startJob: function (id) {
     const J = JOBS[id];
     const why = this.jobAvailable(J); if (why) { this.toast(why, 'bad'); return; }
-    this.closePanel();
+    this.closePanel(); this.closeCard();
+    if (id === 'courier') { this.startCourier(); return; }
     MG.start(J.game, { title: J.name, payFor: sc => this.payFor(J, sc), level: Math.min(3, Math.floor(S.exp / 10)) }, sc => this.finishJob(J, sc));
   },
-  finishJob: function (J, sc) {
-    const pay = this.payFor(J, sc);
-    const hours = J.hours + (S.kidFollow ? 1 : 0);
+  finishJob: function (J, sc, payOverride, hoursOverride) {
+    const pay = payOverride !== undefined ? payOverride : this.payFor(J, sc);
+    const hours = hoursOverride !== undefined ? hoursOverride : J.hours + (S.kidFollow ? 1 : 0);
     this.advanceSteps(hours, 'work');
+    if (this.dead) return;
     S.energy = clamp(S.energy - J.energy, 0, 100);
     if (S.kidFollow) S.kidMood = clamp(S.kidMood + 3, 0, 100);
-    S.money += pay; S.earned += pay; S.jobsDone++;
+    this.earn(pay, '💼 ' + J.name); S.earned += pay; S.jobsDone++;
     const before = S.exp;
     if (sc >= 0.3) S.exp += sc > 0.85 ? 2 : 1;
-    this.toast('Заработано: +' + pay + ' 💰 (прошло ' + hours + ' ч)', 'good');
-    for (const k in JOBS) {
-      const j = JOBS[k];
-      if (j.minExp > before && j.minExp <= S.exp) setTimeout(() => this.toast('Открыта новая работа: ' + j.name + '!', 'good'), 1500);
-    }
+    this.toast('Заработано: +' + pay + ' 💰' + (hours ? ' (прошло ' + hours + ' ч)' : ''), 'good');
+    this.announceUnlocks(before, S.stage, S.exp, S.stage);
     this.updateHUD(true); this.save();
+    if (this.pendingSummary) setTimeout(() => this.showDaySummary(), 1200);
+  },
+  announceUnlocks: function (exp0, st0, exp1, st1) {
+    let k = 0;
+    for (const id in JOBS) {
+      const j = JOBS[id];
+      const was = exp0 >= j.minExp && st0 >= j.minStage, now = exp1 >= j.minExp && st1 >= j.minStage;
+      if (!was && now) setTimeout(() => this.toast('Открыта новая работа: ' + j.name + '! 💼', 'good'), 1500 + 1200 * k++);
+    }
+  },
+
+  /* ---------------- Курьер ---------------- */
+  startCourier: function () {
+    const pts = World.deliveryPoints.slice().sort(() => Math.random() - 0.5);
+    const m = this.mom.position, chosen = [];
+    for (const p of pts) { if (chosen.length >= 3) break; if (Math.hypot(p.x - m.x, p.z - m.z) > 12 && Math.hypot(p.x - m.x, p.z - m.z) < 70) chosen.push(p); }
+    while (chosen.length < 3) chosen.push(pts[chosen.length]);
+    const limit = 150;
+    const c = this.courier = { pts: chosen.map((p, i) => ({ x: p.x, z: p.z, done: false, mesh: null, name: 'Посылка ' + (i + 1) })), t: limit, limit: limit, delivered: 0, t0: S.time };
+    for (const p of c.pts) {
+      const g = new THREE.Group();
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.7, 1.0, 28), new THREE.MeshBasicMaterial({ color: 0xffb300, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
+      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.2; g.add(ring);
+      const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.8, 8), new THREE.MeshBasicMaterial({ color: 0xffb300 }));
+      arrow.rotation.x = Math.PI; arrow.position.y = 2.6; g.add(arrow);
+      const pkg = box(0.5, 0.4, 0.5, '#a1887f', 0, 1.6, 0); g.add(pkg);
+      g.position.set(p.x, 0, p.z); World.scene.add(g); p.mesh = g;
+      const el = document.createElement('div'); el.className = 'lbl dlv'; el.textContent = '📦 ' + p.name; document.getElementById('labels').appendChild(el); p.el = el;
+    }
+    document.getElementById('courier').classList.remove('hidden');
+    Sfx.click();
+    this.toast('📦 Доставьте 3 посылки по адресам (жёлтые стрелки). Быстрее — больше чаевых!' + (S.riding ? '' : this.bestVehicle() ? ' Сядьте на транспорт (кнопка «Ехать»)!' : ''), 'good');
+    this.updateCourierHUD();
+  },
+  updateCourier: function (dt) {
+    const c = this.courier; if (!c) return;
+    if (!this.paused && !this.busy) c.t -= dt;
+    const tt = performance.now() / 1000;
+    for (const p of c.pts) {
+      if (p.done) continue;
+      p.mesh.children[1].position.y = 2.6 + Math.sin(tt * 3) * 0.25;
+      p.mesh.rotation.y += dt;
+      if (Math.hypot(this.mom.position.x - p.x, this.mom.position.z - p.z) < 1.8) {
+        p.done = true; c.delivered++; World.scene.remove(p.mesh); p.el.remove();
+        Sfx.coin(); this.toast('📦 Посылка доставлена! (' + c.delivered + '/3)', 'good');
+      }
+    }
+    this.cHudT = (this.cHudT || 0) - dt;
+    if (this.cHudT <= 0) { this.cHudT = 0.2; this.updateCourierHUD(); }
+    if (c.delivered >= 3 || c.t <= 0) this.finishCourier();
+  },
+  updateCourierHUD: function () {
+    const c = this.courier; if (!c) return;
+    document.getElementById('courier-text').textContent = '📦 Доставлено ' + c.delivered + '/3 · ⏱ ' + Math.max(0, Math.ceil(c.t)) + ' с';
+    document.getElementById('courier-bar').style.width = (Math.max(0, c.t / c.limit) * 100) + '%';
+  },
+  stopCourier: function (silent) {
+    const c = this.courier; if (!c) return;
+    for (const p of c.pts) { if (p.mesh) World.scene.remove(p.mesh); if (p.el) p.el.remove(); }
+    this.courier = null;
+    document.getElementById('courier').classList.add('hidden');
+    if (!silent) this.toast('Доставка отменена.', 'bad');
+  },
+  finishCourier: function () {
+    const c = this.courier; if (!c) return;
+    const J = JOBS.courier;
+    const frac = Math.max(0, c.t / c.limit);
+    const pay = c.delivered ? Math.round(J.pay * (0.4 + 0.6 * c.delivered / 3) * (1 + 0.35 * frac) * (S.kidMood < 20 ? 0.85 : 1)) : 0;
+    this.stopCourier(true);
+    const sc = c.delivered / 3 * (0.75 + 0.25 * frac);
+    if (c.delivered === 0) { this.toast('Время вышло — ни одной посылки не доставлено.', 'bad'); S.energy = clamp(S.energy - 4, 0, 100); return; }
+    this.finishJob(J, sc, pay, 1);
+    if (c.t <= 0) this.toast('Время вышло. Доставлено ' + c.delivered + ' из 3.');
+    else if (frac > 0.3) this.toast('Быстрая доставка — чаевые! 🎉', 'good');
+  },
+
+  /* ---------------- Автобус ---------------- */
+  rideBus: function (fromId, toId) {
+    if (!this.canPay(BUS_FARE)) return;
+    const A = World.locs[fromId], B = World.locs[toId];
+    this.closePanel(); this.busy = true; this.fade(1); Sfx.honk();
+    this.spend(BUS_FARE, '🚌 Проезд');
+    setTimeout(() => {
+      const dist = Math.hypot(A.x - B.x, A.z - B.z);
+      this.advanceSteps(dist / 100 + 0.25, 'awake');
+      if (this.dead) return;
+      const d = B.door;
+      this.mom.position.set(d.x, 0, d.z); this.mom.userData.path = [];
+      if (S.kidFollow) { this.kid.position.set(d.x + 0.6, 0, d.z + 0.5); this.trail = []; }
+      this.cam.tx = d.x; this.cam.tz = d.z;
+      this.fade(0); this.busy = false;
+      this.toast('🚌 Приехали: «' + B.stopName + '»', 'good');
+      this.updateHUD(true);
+    }, 1000);
+  },
+
+  /* ---------------- Магазин изнутри ---------------- */
+  enterShop: function () {
+    this.busy = true; this.fade(1); Sfx.door();
+    setTimeout(() => {
+      this.mode = 'shop';
+      this.worldCamDist = this.cam.dist; this.worldYaw = this.cam.yaw;
+      Shop.scene.add(this.mom); Shop.scene.add(this.marker);
+      if (this.vehMesh) this.vehMesh.visible = false;
+      setPose(this.mom, 'stand'); this.mom.visible = true; this.mom.position.set(Shop.spawn.x, 0, Shop.spawn.z); this.mom.rotation.set(0, Math.PI, 0);
+      this.mom.userData.path = [];
+      if (S.kidFollow) { Shop.scene.add(this.kid); setPose(this.kid, 'stand'); this.kid.visible = true; this.kid.position.set(Shop.spawn.x + 0.8, 0, Shop.spawn.z + 0.4); this.trail = []; }
+      this.cam.tx = Shop.spawn.x; this.cam.tz = Shop.spawn.z - 2; this.cam.dist = 15; this.cam.yaw = 0;
+      this.makeShopLabels();
+      document.getElementById('hud').classList.add('in-shop');
+      this.fade(0); this.busy = false;
+      this.toast('🛒 Добро пожаловать в «Семью»! Нажмите на товар, чтобы подойти и посмотреть.', 'good');
+    }, 600);
+  },
+  exitShop: function (instant) {
+    if (this.mode !== 'shop') return;
+    this.closeCard(); this.closePanel();
+    const go = () => {
+      this.mode = 'game';
+      const d = World.locs.shop.door;
+      World.scene.add(this.mom); World.scene.add(this.marker);
+      this.mom.position.set(d.x, 0, d.z + 0.6); this.mom.rotation.set(0, 0, 0); this.mom.userData.path = [];
+      if (S.kidFollow) { World.scene.add(this.kid); this.kid.position.set(d.x + 0.8, 0, d.z + 1.0); this.trail = []; }
+      this.cam.dist = this.worldCamDist || 24; this.cam.yaw = this.worldYaw !== undefined ? this.worldYaw : 0.785;
+      this.cam.tx = d.x; this.cam.tz = d.z;
+      this.clearShopLabels();
+      document.getElementById('hud').classList.remove('in-shop');
+      this.applyRide();
+      this.busy = false; this.fade(0);
+    };
+    if (instant) { go(); return; }
+    this.busy = true; this.fade(1); Sfx.door();
+    setTimeout(go, 500);
+  },
+  goToItem: function (it) {
+    this.closeCard(); this.closePanel();
+    const m = this.mom.position;
+    if (Math.hypot(m.x - it.stand.x, m.z - it.stand.z) < 1.2) { faceTo(this.mom, it.x, it.z); this.openCard(it); return; }
+    this.pendingItem = it;
+    this.walkTo(it.stand.x, it.stand.z);
+  },
+  openCard: function (it) {
+    if (it.kind === 'counter') { this.openPanel('shop'); return; }
+    this.cardItem = it;
+    const c = document.getElementById('card');
+    let icon, name, desc, price, btns = [], note = '';
+    if (it.kind === 'food') {
+      const F = FOODS[it.id]; icon = F.icon; name = F.name; price = F.price;
+      desc = F.desc + '<br>Сытость: маме +' + F.mom + ', малышу +' + F.kid + (F.mood ? ' · настроение +' + F.mood : '');
+      note = 'Дома в запасе: ' + S.inv[it.id];
+      btns.push(['Купить · ' + F.price + ' 💰', () => { if (this.buyFood(it.id, 1)) this.openCard(it); }, true]);
+      btns.push(['Купить ×5 · ' + F.price * 5 + ' 💰', () => { if (this.buyFood(it.id, 5)) this.openCard(it); }]);
+    } else if (it.kind === 'furniture') {
+      const F = FURNITURE[it.id]; icon = F.icon; name = F.name; price = F.price; desc = F.desc;
+      if (S.furniture[it.id]) note = '✔ Уже есть дома';
+      else if (S.stage < F.minStage) note = '🔒 Нужен дом: «' + HOUSES[F.minStage].name + '»';
+      else if (F.maxStage && S.stage > F.maxStage) note = 'В новом доме уже не нужно';
+      else btns.push(['Купить · ' + F.price + ' 💰', () => this.buyFurniture(it.id), true]);
+      if (!note) note = 'Привезут домой сразу после покупки.';
+    } else if (it.kind === 'vehicle') {
+      const V = VEHICLES[it.id]; icon = V.icon; name = V.name; price = V.price;
+      desc = V.desc + '<br>Скорость: ' + V.speed + ' (пешком ' + WALK_SPEED + ')' + (V.upkeep ? ' · содержание ' + V.upkeep + ' 💰/день' : ' · без расходов');
+      if (S.vehicles[it.id]) note = '✔ Уже ваш';
+      else btns.push(['Купить · ' + V.price + ' 💰', () => this.buyVehicle(it.id), true]);
+    }
+    let html = '<button class="close" id="card-close">✕</button><div class="card-head"><span class="card-icon">' + icon + '</span><div><b>' + name + '</b><div class="price">' + price + ' 💰</div></div></div>';
+    html += '<div class="card-desc">' + desc + '</div>';
+    if (note) html += '<div class="card-note">' + note + '</div>';
+    html += '<div class="card-btns"></div><div class="card-money">У вас: ' + S.money + ' 💰</div>';
+    c.innerHTML = html;
+    const bb = c.querySelector('.card-btns');
+    for (const b of btns) { const e = document.createElement('button'); e.textContent = b[0]; if (b[2]) e.className = 'primary'; e.onclick = () => { Sfx.click(); b[1](); }; bb.appendChild(e); }
+    c.querySelector('#card-close').onclick = () => this.closeCard();
+    c.classList.remove('hidden');
+  },
+  closeCard: function () { this.cardItem = null; document.getElementById('card').classList.add('hidden'); },
+  buyFurniture: function (id) {
+    const F = FURNITURE[id];
+    if (S.furniture[id]) return;
+    if (S.stage < F.minStage) { this.toast('Сначала постройте «' + HOUSES[F.minStage].name + '».', 'bad'); return; }
+    if (!this.canPay(F.price)) return;
+    this.spend(F.price, '🛋 Мебель'); S.furniture[id] = true;
+    World.setHome(S.stage, S.furniture);
+    Sfx.buy(); this.toast('Куплено: ' + F.icon + ' ' + F.name + '. Уже дома!', 'good');
+    this.updateHUD(true); this.save();
+    if (this.cardItem) this.openCard(this.cardItem);
+  },
+  buyVehicle: function (id) {
+    const V = VEHICLES[id];
+    if (S.vehicles[id]) return;
+    if (!this.canPay(V.price)) return;
+    this.spend(V.price, '🚲 Транспорт'); S.vehicles[id] = true;
+    Sfx.buy(); this.toast('Куплено: ' + V.icon + ' ' + V.name + '! На улице нажмите «Ехать».', 'good');
+    this.updateHUD(true); this.save();
+    if (this.cardItem) this.openCard(this.cardItem);
   },
 
   /* ---------------- Строительство ---------------- */
   buildNext: function () {
     const next = S.stage + 1; if (next >= HOUSES.length) return;
     const H = HOUSES[next];
-    if (S.money < H.cost) { this.toast('Не хватает денег.', 'bad'); Sfx.bad(); return; }
+    if (!this.canPay(H.cost)) return;
     this.closePanel(); this.busy = true; this.fade(1);
     setTimeout(() => {
-      S.money -= H.cost; S.stage = next;
+      this.spend(H.cost, '🔨 Стройка'); const st0 = S.stage; S.stage = next;
       this.advanceSteps(next <= 2 ? 1 : 3, 'awake');
       World.setHome(S.stage, S.furniture);
       const d = World.locs.home.door;
@@ -594,23 +1113,18 @@ const Game = {
       this.fade(0); this.busy = false;
       Sfx.build();
       this.toast('Построено: ' + H.name + '! 🎉', 'good');
+      if (BILLS[next] && !BILLS[st0]) setTimeout(() => this.toast('Теперь каждый день приходят счета за свет и воду: ' + BILLS[next] + ' 💰.'), 1800);
+      this.announceUnlocks(S.exp, st0, S.exp, S.stage);
       this.updateHUD(true); this.save();
       if (next === HOUSES.length - 1 && !S.ended) setTimeout(() => this.startEnding(), 2500);
     }, 900);
-  },
-  buyFurniture: function (id) {
-    const F = FURNITURE[id];
-    if (S.money < F.price) { this.toast('Не хватает денег.', 'bad'); Sfx.bad(); return; }
-    S.money -= F.price; S.furniture[id] = true;
-    World.setHome(S.stage, S.furniture);
-    Sfx.coin(); this.toast('Куплено: ' + F.name, 'good');
-    this.updateHUD(true); this.openPanel('home'); this.save();
   },
 
   /* ---------------- Финал ---------------- */
   startEnding: function () {
     S.ended = true; this.save();
-    this.closePanel();
+    this.closePanel(); this.stopCourier(true);
+    if (S.riding) { S.riding = false; this.applyRide(); }
     this.fade(1);
     setTimeout(() => {
       this.mode = 'ending';
@@ -632,23 +1146,31 @@ const Game = {
   /* ---------------- Интерфейс ---------------- */
   bindUI: function () {
     const $ = id => document.getElementById(id);
-    $('btn-new').onclick = () => { Sfx.ensure(); Sfx.click(); this.newGame(); };
-    $('btn-continue').onclick = () => { Sfx.ensure(); Sfx.click(); this.continueGame(); };
-    $('hb-eat').onclick = () => this.eat('mom');
-    $('hb-feed').onclick = () => this.eat('kid');
-    $('hb-kid').onclick = () => this.toggleKid();
-    $('hb-home').onclick = () => this.goToLoc('home');
-    $('hb-cut').onclick = () => this.toggleCut();
-    $('hb-menu').onclick = () => { this.save(); this.closePanel(); this.showMenu(); };
+    const on = (id, fn) => { $(id).onclick = () => { Sfx.ensure(); Sfx.click(); fn(); }; };
+    on('btn-new', () => this.newGame());
+    on('btn-continue', () => this.continueGame());
+    on('hb-eat', () => this.eat('mom'));
+    on('hb-feed', () => this.eat('kid'));
+    on('hb-play', () => this.play());
+    on('hb-kid', () => this.toggleKid());
+    on('hb-ride', () => this.toggleRide());
+    on('hb-home', () => { if (this.mode === 'shop') this.exitShop(); else this.goToLoc('home'); });
+    on('hb-fin', () => { if (this.panelLoc === 'fin') this.closePanel(); else this.openPanel('fin'); });
+    on('hb-cut', () => this.toggleCut());
+    on('hb-menu', () => { this.save(); this.closePanel(); this.closeCard(); this.showMenu(); });
+    on('hb-exit', () => this.exitShop());
+    on('courier-cancel', () => this.stopCourier());
+    on('go-load', () => this.loadAfterDeath());
+    on('go-menu', () => this.menuAfterDeath());
     $('skip').onclick = () => { if (this.mode === 'cutscene') Cutscene.skip(); };
     const fs = $('btn-fullscreen'), de = document.documentElement;
     if (de.requestFullscreen) fs.onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else de.requestFullscreen().catch(() => { }); };
     else fs.classList.add('hidden');
     if (this.touch) document.querySelector('.menu-box .help').textContent = 'Тап — идти / выбрать место · Провести пальцем — вращать камеру · Два пальца — приблизить. Удобнее держать телефон горизонтально.';
-    $('end-continue').onclick = () => this.endContinue();
-    $('end-menu').onclick = () => this.endMenu();
+    on('end-continue', () => this.endContinue());
+    on('end-menu', () => this.endMenu());
   },
-  toggleCut: function () { this.cutaway = !this.cutaway; document.getElementById('hb-cut').textContent = this.cutaway ? '👁 Показать крышу' : '👁 Заглянуть в дом'; },
+  toggleCut: function () { this.cutaway = !this.cutaway; document.getElementById('hb-cut').innerHTML = this.cutaway ? '<i>🏠</i><span>Крыша</span>' : '<i>👁</i><span>В дом</span>'; },
   applyCutaway: function () {
     const on = this.cutaway || this.panelLoc === 'home';
     const sy = Math.sin(this.cam.yaw), cy = Math.cos(this.cam.yaw);
@@ -661,15 +1183,16 @@ const Game = {
   },
   fade: function (v, dur) {
     const f = document.getElementById('fade');
-    if (dur === 0) { f.style.transition = 'none'; f.style.opacity = v; void f.offsetWidth; f.style.transition = ''; }
+    if (dur === 0 || this.selfTesting) { f.style.transition = 'none'; f.style.opacity = v; void f.offsetWidth; f.style.transition = ''; }
     else f.style.opacity = v;
   },
   toast: function (text, cls) {
+    if (this.selfTesting) return;
     const box = document.getElementById('toasts');
     const t = document.createElement('div'); t.className = 'toast ' + (cls || ''); t.textContent = text;
     box.appendChild(t);
     while (box.children.length > 4) box.removeChild(box.firstChild);
-    setTimeout(() => { t.style.transition = 'opacity .5s'; t.style.opacity = 0; }, 4200);
+    setTimeout(() => t.classList.add('out'), 4200);
     setTimeout(() => t.remove(), 4800);
   },
   setBar: function (id, v) {
@@ -682,37 +1205,55 @@ const Game = {
     const se = seasonOf(S.day);
     const icon = World.daylight(S.time) > 0.5 ? '☀️' : '🌙';
     $('hud-time').textContent = icon + ' День ' + S.day + ' · ' + SEASONS[se] + ' · ' + fmtTime(S.time);
-    $('hud-money').textContent = '💰 ' + S.money;
-    $('hud-exp').textContent = '⭐ Опыт: ' + S.exp + '   🏠 ' + HOUSES[S.stage].name;
+    const mEl = $('hud-money'); mEl.textContent = '💰 ' + S.money; mEl.className = S.money < 0 ? 'debt' : '';
+    $('hud-exp').textContent = '⭐ ' + S.exp + '  ·  🏠 ' + HOUSES[S.stage].name;
     this.setBar('b-mh', S.momHunger); this.setBar('b-en', S.energy); this.setBar('b-kh', S.kidHunger); this.setBar('b-km', S.kidMood);
-    $('hud-inv').textContent = 'Еда: ' + Object.keys(FOODS).map(k => FOODS[k].icon + '×' + S.inv[k]).join('  ');
-    $('hb-kid').textContent = S.kidFollow ? '👶 Малыш со мной' : '👶 Малыш дома';
-    // цель
+    this.setBar('b-mhp', S.momHealth); this.setBar('b-khp', S.kidHealth);
+    $('row-mhp').classList.toggle('hidden', S.momHealth >= 99.5);
+    $('row-khp').classList.toggle('hidden', S.kidHealth >= 99.5);
+    $('hud-inv').innerHTML = Object.keys(FOODS).filter(k => S.inv[k] > 0).map(k => '<span>' + FOODS[k].icon + '×' + S.inv[k] + '</span>').join('') || '<span class="warn">Еды нет</span>';
+    $('hb-kid').innerHTML = S.kidFollow ? '<i>👶</i><span>Со мной</span>' : '<i>🏠</i><span>Малыш дома</span>';
+    const v = this.bestVehicle();
+    $('hb-ride').classList.toggle('hidden', !v || this.mode === 'shop');
+    if (v) $('hb-ride').innerHTML = S.riding ? '<i>🚶</i><span>Пешком</span>' : '<i>' + VEHICLES[v].icon + '</i><span>Ехать</span>';
+    $('hb-exit').classList.toggle('hidden', this.mode !== 'shop');
+    $('hb-home').classList.toggle('hidden', this.mode === 'shop');
     let g = '';
     const next = HOUSES[S.stage + 1];
-    if (next) g += '<b>Цель:</b> построить «' + next.name + '» — ' + next.cost + ' 💰<br>';
-    else g += '<b>Дом мечты построен!</b> 💛<br>';
+    if (next) {
+      const pct = clamp(S.money / next.cost * 100, 0, 100);
+      g += '<b>Цель:</b> «' + next.name + '» — ' + next.cost + ' 💰<div class="goalbar"><i style="width:' + pct.toFixed(1) + '%"></i></div>';
+    } else g += '<b>Дом мечты построен!</b> 💛<br>';
     const hint = [];
     if (S.kidHunger < 25) hint.push('<span class="warn">Малыш голоден — покормите его!</span>');
     if (S.momHunger < 20) hint.push('<span class="warn">Маме нужно поесть.</span>');
     if (S.energy < 20) hint.push('<span class="warn">Мало сил — нужно поспать.</span>');
-    if (S.kidMood < 20) hint.push('<span class="warn">Малышу грустно — поиграйте с ним.</span>');
-    if (S.time >= 21 || S.time < 5) hint.push('Ночь — пора спать (🏠 → «Спать»).');
-    else if (S.jobsDone === 0) hint.push('Работа: 🧹 Дворницкая у дороги — подметать улицу.');
-    else if (S.inv.bread + S.inv.milk + S.inv.porridge + S.inv.lunch === 0) hint.push('Еда закончилась — загляните в 🛒 магазин.');
+    if (S.kidMood < 25) hint.push('<span class="warn">Малышу грустно — поиграйте с ним.</span>');
+    if (S.money < 0) hint.push('<span class="warn">Долг! Нужно заработать.</span>');
+    if (this.mode === 'shop') hint.push('Нажмите на товар, чтобы посмотреть. Выход — внизу.');
+    else if (S.time >= 21 || S.time < 5) hint.push('Ночь — пора спать (🏠 → «Спать»).');
+    else if (S.jobsDone === 0) hint.push('Работа: 🧹 Дворницкая через дорогу. Переходите по «зебре»!');
+    else if (sumObj(S.inv) === 0) hint.push('Еда закончилась — загляните в 🛒 Универмаг.');
     if (next && S.money >= next.cost) hint.push('Хватает денег на стройку! Идите на участок 🏠.');
-    const locked = Object.keys(JOBS).map(k => JOBS[k]).filter(j => j.minExp > S.exp).sort((a, b) => a.minExp - b.minExp)[0];
-    if (locked) hint.push('<small>Следующая работа «' + locked.name + '» откроется при ' + locked.minExp + ' ⭐</small>');
+    const dc = this.dailyCosts(); if (dc) hint.push('<small>Расходы каждый день: ' + dc + ' 💰 (счета, транспорт)</small>');
+    const locked = Object.keys(JOBS).map(k => JOBS[k]).filter(j => j.minExp > S.exp || j.minStage > S.stage).sort((a, b) => a.minExp - b.minExp)[0];
+    if (locked) hint.push('<small>Скоро: «' + locked.name + '» — ' + locked.minExp + ' ⭐' + (locked.minStage > S.stage ? ' и «' + HOUSES[locked.minStage].name + '»' : '') + '</small>');
     $('hud-goal').innerHTML = g + hint.join('<br>');
   },
 
   /* ---------------- Панели мест ---------------- */
-  closePanel: function () { this.panelLoc = null; this.paused = false; document.getElementById('panel').classList.add('hidden'); },
+  closePanel: function () {
+    const was = this.panelLoc;
+    this.panelLoc = null; this.paused = false; document.getElementById('panel').classList.add('hidden');
+    if (was === 'daysum' && this.pendingSummary) this.pendingSummary = false;
+  },
   openPanel: function (id) {
-    const L = World.locs[id]; if (!L) return;
+    const L = World.locs[id];
+    if (!L && id !== 'fin' && id !== 'daysum') return;
     this.panelLoc = id; this.paused = true;
     const p = document.getElementById('panel');
     p.innerHTML = ''; p.classList.remove('hidden');
+    p.classList.remove('pop'); void p.offsetWidth; p.classList.add('pop');
     const add = (html, cls) => { const d = document.createElement('div'); if (cls) d.className = cls; d.innerHTML = html; p.appendChild(d); return d; };
     const row = (title, sub, label, fn, disabled, primary) => {
       const r = add('<div class="info">' + title + (sub ? '<small>' + sub + '</small>' : '') + '</div>', 'row');
@@ -720,6 +1261,9 @@ const Game = {
       return r;
     };
     const close = document.createElement('button'); close.className = 'close'; close.textContent = '✕'; close.onclick = () => this.closePanel(); p.appendChild(close);
+
+    if (id === 'fin' || id === 'daysum') { this.fillFinance(id, add, row); return; }
+
     add('<h3>' + L.icon + ' ' + (id === 'home' ? (S.stage ? HOUSES[S.stage].name : 'Пустой участок') : L.name) + '</h3>');
     add('💰 ' + S.money + ' · ' + fmtTime(S.time), 'note');
 
@@ -727,45 +1271,70 @@ const Game = {
       add('Дом', 'section');
       const night = S.time >= 19 || S.time < 5;
       row('😴 Спать', night ? 'До утра. Восстановление: ' + this.sleepRate().toFixed(1) + ' энергии/час' : 'Вздремнуть 2 часа (если устали)', 'Спать', () => this.sleep(), false, night);
-      row('🧸 Поиграть с малышом', '1 час, настроение малыша +' + (18 + (hasF('toys') ? 8 : 0)), 'Играть', () => this.play(), !this.kidNear());
+      row('🧸 Поиграть с малышом', '1 час, настроение малыша +' + (35 + (hasF('toys') ? 15 : 0)), 'Играть', () => this.play(), !this.kidNear());
       row('👶 Малыш', S.kidFollow ? 'Сейчас идёт с вами' : 'Сейчас дома', S.kidFollow ? 'Оставить дома' : 'Взять с собой', () => { this.toggleKid(); this.openPanel('home'); });
       add('Стройка', 'section');
       const next = HOUSES[S.stage + 1];
-      if (next) row('🔨 ' + next.name, next.desc + ' — ' + next.cost + ' 💰', 'Построить', () => this.buildNext(), S.money < next.cost, S.money >= next.cost);
+      if (next) row('🔨 ' + next.name, next.desc + ' — ' + next.cost + ' 💰' + (BILLS[S.stage + 1] ? '<br>Счета за свет и воду: ' + BILLS[S.stage + 1] + ' 💰/день' : ''), 'Построить', () => this.buildNext(), S.money < next.cost, S.money >= next.cost);
       else add('Дом мечты построен! 💛', 'note');
       add('Мебель и вещи', 'section');
-      let any = false;
-      for (const fid in FURNITURE) {
-        const F = FURNITURE[fid];
-        if (F.maxStage && S.stage > F.maxStage) continue;
-        any = true;
-        if (S.stage < F.minStage) { row(F.icon + ' ' + F.name, F.desc + ' · нужен этап «' + HOUSES[F.minStage].name + '»', null); continue; }
-        if (S.furniture[fid]) row(F.icon + ' ' + F.name, F.desc, '✔ Есть', () => { }, true);
-        else row(F.icon + ' ' + F.name, F.desc + ' — ' + F.price + ' 💰', 'Купить', () => this.buyFurniture(fid), S.money < F.price);
-      }
-      if (!any) add('Пока нечего ставить.', 'note');
+      const have = Object.keys(FURNITURE).filter(f => hasF(f)).map(f => FURNITURE[f].icon + ' ' + FURNITURE[f].name);
+      add(have.length ? 'Дома есть: ' + have.join(', ') : 'Дома пока ничего нет.', 'note');
+      add('Мебель продаётся в 🛒 Универмаге «Семья».', 'note');
     }
 
-    if (id === 'shop') {
-      add('Продукты', 'section');
-      for (const fid in FOODS) {
-        const F = FOODS[fid];
-        row(F.icon + ' ' + F.name + ' (есть: ' + S.inv[fid] + ')', 'Маме +' + F.mom + ', малышу +' + F.kid + ' сытости', F.price + ' 💰', () => this.buyFood(fid), S.money < F.price);
+    if (L.bus) {
+      add('Автобус · проезд ' + BUS_FARE + ' 💰 (малыш бесплатно)', 'section');
+      for (const sp of World.STOPS) {
+        if (sp.id === id) continue;
+        const B = World.locs[sp.id];
+        const mins = Math.round((Math.hypot(L.x - B.x, L.z - B.z) / 100 + 0.25) * 60);
+        row('🚌 «' + sp.name + '»', 'В пути ~' + mins + ' мин', 'Поехать', () => this.rideBus(id, sp.id), S.money < BUS_FARE, true);
       }
     }
 
-    // работы в этом месте
+    if (id === 'shop') add('Кассир: «Подработка есть, если есть опыт!»', 'note');
+
     const jobs = Object.keys(JOBS).filter(k => JOBS[k].loc === id);
     if (jobs.length) {
       add('Работа', 'section');
       for (const k of jobs) {
         const J = JOBS[k];
         const why = this.jobAvailable(J);
-        const hrs = J.hours + (S.kidFollow ? 1 : 0);
-        const sub = J.desc + '<br>Оплата: до ' + Math.round(J.pay * 1.2) + ' 💰 · ' + hrs + ' ч' + (S.kidFollow ? ' (с малышом дольше)' : '') + ' · энергия −' + J.energy + (why ? '<br><b>' + why + '</b>' : '');
+        const hrs = J.hours ? J.hours + (S.kidFollow ? 1 : 0) : 0;
+        const sub = J.desc + '<br>Оплата: до ' + Math.round(J.pay * (k === 'courier' ? 1.35 : 1.2)) + ' 💰' + (hrs ? ' · ' + hrs + ' ч' + (S.kidFollow ? ' (с малышом дольше)' : '') : ' · ~1 ч') + ' · энергия −' + J.energy + (why ? '<br><b>' + why + '</b>' : '');
         row('💼 ' + J.name, sub, 'Работать', () => this.startJob(k), !!why, !why);
       }
     }
+  },
+  fillFinance: function (id, add, row) {
+    const list = (o, sign) => { const ks = Object.keys(o); if (!ks.length) return '<div class="fin-row muted">—</div>'; return ks.map(k => '<div class="fin-row"><span>' + k + '</span><b class="' + (sign > 0 ? 'pos' : 'neg') + '">' + (sign > 0 ? '+' : '−') + o[k] + '</b></div>').join(''); };
+    const block = (title, led) => {
+      const inc = sumObj(led.inc), exp = sumObj(led.exp), net = inc - exp;
+      add('<div class="fin"><div class="fin-col"><h4>Доходы</h4>' + list(led.inc, 1) + '</div><div class="fin-col"><h4>Расходы</h4>' + list(led.exp, -1) + '</div></div>' +
+        '<div class="fin-total">Итого за ' + title + ': <b class="' + (net >= 0 ? 'pos' : 'neg') + '">' + (net >= 0 ? '+' : '−') + Math.abs(net) + ' 💰</b></div>');
+    };
+    if (id === 'daysum') {
+      const L = S.lastDay;
+      add('<h3>🌅 Итоги дня ' + L.day + '</h3>');
+      block('день', L);
+      add('Баланс: <b>' + S.money + ' 💰</b>', 'note');
+    } else {
+      add('<h3>📊 Деньги</h3>');
+      add('Сегодня (день ' + S.day + ')', 'section');
+      block('сегодня', S.ledger);
+      if (S.lastDay) { add('Вчера (день ' + S.lastDay.day + ')', 'section'); block('вчера', S.lastDay); }
+      add('Обязательные расходы каждый день', 'section');
+      const parts = [];
+      if (BILLS[S.stage]) parts.push('💡🚿 Свет и вода: ' + BILLS[S.stage] + ' 💰');
+      for (const v in S.vehicles) if (S.vehicles[v] && VEHICLES[v].upkeep) parts.push(VEHICLES[v].icon + ' ' + VEHICLES[v].name + ': ' + VEHICLES[v].upkeep + ' 💰');
+      parts.push('🍞 Еда на двоих: ~20–30 💰');
+      add(parts.join('<br>'), 'note');
+    }
+    const next = HOUSES[S.stage + 1];
+    if (next) add('До «' + next.name + '» осталось: <b>' + Math.max(0, next.cost - S.money) + ' 💰</b>', 'note');
+    const b = document.createElement('button'); b.className = 'primary wide'; b.textContent = 'Хорошо'; b.onclick = () => { Sfx.click(); this.closePanel(); };
+    document.getElementById('panel').appendChild(b);
   },
 
   /* ---------------- Подписи над зданиями ---------------- */
@@ -776,34 +1345,58 @@ const Game = {
       this.labels[id] = d;
     }
   },
+  makeShopLabels: function () {
+    this.clearShopLabels();
+    const box = document.getElementById('labels');
+    for (const it of Shop.items) {
+      const d = document.createElement('div'); d.className = 'lbl tag';
+      let t = '';
+      if (it.kind === 'food') t = FOODS[it.id].icon + ' ' + FOODS[it.id].name + ' · ' + FOODS[it.id].price + ' 💰';
+      else if (it.kind === 'furniture') t = FURNITURE[it.id].icon + ' ' + FURNITURE[it.id].name + ' · ' + FURNITURE[it.id].price + ' 💰';
+      else if (it.kind === 'vehicle') t = VEHICLES[it.id].icon + ' ' + VEHICLES[it.id].name + ' · ' + VEHICLES[it.id].price + ' 💰';
+      else { t = '💼 Касса · работа'; d.className = 'lbl tag job'; }
+      d.textContent = t; d.onclick = () => this.goToItem(it);
+      box.appendChild(d); this.shopLabels.push({ el: d, it: it });
+    }
+  },
+  clearShopLabels: function () { for (const s of this.shopLabels) s.el.remove(); this.shopLabels = []; },
+  project: function (x, y, z, el) {
+    const v = this.tmpV || (this.tmpV = new THREE.Vector3());
+    v.set(x, y, z).project(this.camera);
+    if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) { el.style.display = 'none'; return false; }
+    el.style.display = 'block';
+    el.style.transform = 'translate(' + ((v.x + 1) / 2 * window.innerWidth).toFixed(1) + 'px,' + ((1 - v.y) / 2 * window.innerHeight).toFixed(1) + 'px) translate(-50%,-100%)';
+    return true;
+  },
   updateLabels: function () {
     const show = this.mode === 'game';
-    const v = new THREE.Vector3();
     for (const id in this.labels) {
       const el = this.labels[id], L = World.locs[id];
       if (!show) { el.style.display = 'none'; continue; }
-      v.set(L.x, L.labelY, L.z).project(this.camera);
-      if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) { el.style.display = 'none'; continue; }
-      el.style.display = 'block';
-      el.style.left = ((v.x + 1) / 2 * window.innerWidth) + 'px';
-      el.style.top = ((1 - v.y) / 2 * window.innerHeight) + 'px';
+      const far = Math.hypot(L.x - this.cam.tx, L.z - this.cam.tz);
+      if ((L.bus && far > 28) || far > 75) { el.style.display = 'none'; continue; }
+      if (!this.project(L.x, L.labelY, L.z, el)) continue;
       const jobOpen = Object.keys(JOBS).some(k => JOBS[k].loc === id && !this.jobAvailable(JOBS[k]));
       const name = id === 'home' ? (S && S.stage ? HOUSES[S.stage].name : 'Мой участок') : L.name;
       const txt = L.icon + ' ' + name + (jobOpen ? ' · 💼' : '');
       if (el.textContent !== txt) el.textContent = txt;
-      el.className = 'lbl' + (jobOpen ? ' job' : '') + (this.hoverId === id ? ' hover' : '');
+      const cls = 'lbl' + (jobOpen ? ' job' : '') + (L.bus ? ' bus' : '') + (this.hoverId === id ? ' hover' : '');
+      if (el.className !== cls) el.className = cls;
     }
+    if (this.mode === 'shop') for (const s of this.shopLabels) this.project(s.it.x, s.it.labelY, s.it.z, s.el);
+    if (this.courier) for (const p of this.courier.pts) if (!p.done) this.project(p.x, 3.4, p.z, p.el);
   },
 
-  /* ---------------- Тестовые параметры (#play, #cut, #mg=..., #stage=...) ---------------- */
+  /* ---------------- Тестовые параметры ---------------- */
   runTestHooks: function () {
     const q = new URLSearchParams(location.hash.slice(1));
     if (!location.hash) return;
-    if (q.has('selftest')) { this.selfTest(); return; }
+    if (q.has('selftest')) { setTimeout(() => this.selfTest(), 50); return; }
+    if (q.has('stress')) { setTimeout(() => this.stressTest(+q.get('stress') || 60), 50); return; }
     if (q.has('cut')) {
       S = defaultState(); document.getElementById('menu').classList.add('hidden');
       this.mode = 'cutscene'; Cutscene.start(() => this.enterGame(true));
-      if (q.get('t')) { const t = +q.get('t'); for (let i = 0; i < t * 20; i++) Cutscene.update(0.05); }
+      if (q.get('t')) { const t = +q.get('t'); for (let i = 0; i < t * 20; i++) this.frame(0.05); }
       return;
     }
     if (q.has('play')) {
@@ -814,13 +1407,22 @@ const Game = {
       if (q.get('money')) S.money = +q.get('money');
       if (q.get('exp')) S.exp = +q.get('exp');
       if (q.get('furn')) q.get('furn').split(',').forEach(f => S.furniture[f] = true);
+      if (q.get('veh')) { S.vehicles[q.get('veh')] = true; S.riding = q.has('ride'); }
+      if (q.get('hunger')) { S.kidHunger = S.momHunger = +q.get('hunger'); }
+      if (q.get('health')) { S.kidHealth = +q.get('health'); }
       if (q.get('pos')) { const p = q.get('pos').split(','); S.mom = [+p[0], +p[1]]; S.kid = [+p[0] + 1, +p[1]]; }
       document.getElementById('menu').classList.add('hidden');
       this.enterGame(false);
       if (q.get('cam')) this.cam.dist = +q.get('cam');
       if (q.get('yaw')) this.cam.yaw = +q.get('yaw');
+      if (q.get('pitch')) this.cam.pitch = +q.get('pitch');
       if (q.has('cutaway')) this.cutaway = true;
+      if (q.get('warm')) for (let i = 0; i < +q.get('warm') * 20; i++) this.frame(0.05);
+      if (q.has('shop')) { this.enterShop(); setTimeout(() => { if (q.get('cam')) this.cam.dist = +q.get('cam'); if (q.get('item')) this.openCard(Shop.items[+q.get('item')]); }, 700); }
+      if (q.has('courier')) this.startCourier();
       if (q.get('panel')) this.openPanel(q.get('panel'));
+      if (q.has('daysum')) { this.newDay(); this.pendingSummary = false; this.openPanel('daysum'); }
+      if (q.has('gameover')) this.gameOver('Малыш слишком долго голодал и не выжил. Кормите малыша вовремя!');
       if (q.get('mg')) {
         MG.start(q.get('mg'), { title: 'Тест', payFor: () => 0, level: 1 }, () => { });
         if (q.has('mgplay')) { MG.begin(); for (let i = 0; i < 40; i++) MG.update(0.05); }
@@ -830,28 +1432,111 @@ const Game = {
   }
 };
 
+// Описание посадки для транспорта (без создания модели)
+function makeVehicleInfo(id) { return { pose: id === 'oldcar' || id === 'newcar' ? 'hidden' : id === 'scooter' ? 'stand_ride' : 'ride', hidden: id === 'oldcar' || id === 'newcar' }; }
+
 Game.selfTest = function () {
   const out = [], ok = (name, cond, extra) => out.push((cond ? 'OK   ' : 'FAIL ') + name + (extra ? ' — ' + extra : ''));
   const step = name => fn => { try { fn(); } catch (e) { out.push('ERR  ' + name + ': ' + e.message + ' @ ' + (e.stack || '').split('\n')[1]); } };
-  localStorage.removeItem(SAVE_KEY);
+  const feed = () => { S.momHunger = S.kidHunger = S.energy = 100; S.momHealth = S.kidHealth = 100; };
+  const runUntil = (cond, max) => { let n = 0; while (!cond() && n < (max || 4000)) { feed(); this.frame(0.05); n++; } return n; };
+  const realSetTimeout = window.setTimeout;
+  this.selfTesting = true;
+  localStorage.removeItem(SAVE_KEY); localStorage.removeItem(CP_KEY);
   S = defaultState(); S.time = 9;
   document.getElementById('menu').classList.add('hidden');
   this.enterGame(false);
-  step('пути и панели')(() => {
+  // таймеры в тесте выполняем сразу
+  window.setTimeout = function (fn) { fn(); return 0; };
+  step('пути')(() => {
     for (const id in World.locs) {
       const L = World.locs[id];
-      this.mom.position.set(0.2, 0, 0.5); this.closePanel();
+      this.mode = 'game'; World.scene.add(this.mom); this.closePanel();
+      this.mom.position.set(0.2, 0, 0.5); this.kid.position.set(0.8, 0, 0.8); this.trail = []; this.dead = false;
       this.goToLoc(id);
-      let n = 0; while (this.mom.userData.path.length && n < 3000) { this.updateGame(0.05); n++; }
+      const n = runUntil(() => !this.mom.userData.path.length || this.dead);
       const d = Math.hypot(this.mom.position.x - L.door.x, this.mom.position.z - L.door.z);
-      ok('дойти до ' + L.name, this.panelLoc === id && d < 1.5, 'шагов ' + n + ', до двери ' + d.toFixed(2));
+      const arrived = id === 'shop' ? this.mode === 'shop' : this.panelLoc === id && d < 1.5;
+      ok('дойти: ' + L.name, arrived && !this.dead, 'шагов ' + n + (this.dead ? ' СБИТА! ' + this.lastHit : ''));
+      if (id === 'shop') this.exitShop(true);
+      if (this.dead) { this.dead = false; this.mode = 'game'; document.getElementById('gameover').classList.add('hidden'); this.mom.rotation.set(0, 0, 0); this.kid.rotation.set(0, 0, 0); }
     }
     this.closePanel();
   });
+  step('светофор')(() => {
+    // мама стоит у «зебры» и ждёт зелёного
+    this.mom.position.set(4, 0, -10.0); this.kid.position.set(4.6, 0, -9.6); this.trail = [];
+    Traffic.sig.a1.t = 2; // машины едут
+    this.mom.userData.path = [{ x: 4, z: -18 }];
+    for (let i = 0; i < 10; i++) { feed(); this.frame(0.05); }
+    ok('ждёт зелёный на красный', this.mom.position.z > -11.05 && this.waiting);
+    let n = 0; while (this.mom.userData.path.length && n < 1200 && !this.dead) { feed(); this.frame(0.05); n++; }
+    ok('перешла по зебре на зелёный', !this.dead && this.mom.position.z < -17, 'шагов ' + n);
+  });
+  step('машины')(() => {
+    const c = Traffic.cars[1], s0 = c.s;
+    for (let i = 0; i < 20; i++) Traffic.update(0.05);
+    ok('машины едут', Traffic.cars.some(x => x.v > 1) && Traffic.cars.length >= 15, 'машин ' + Traffic.cars.length);
+    const st = Traffic.cars.filter(x => x.lane.axis === 'x' && !x.bus);
+    ok('автобусы есть', Traffic.cars.some(x => x.bus) && st.length > 0);
+  });
+  step('магазин')(() => {
+    this.dead = false; this.mode = 'game'; this.closePanel();
+    S.money = 2000; S.stage = 3;
+    this.enterShop();
+    ok('вход в магазин', this.mode === 'shop' && this.mom.parent === Shop.scene);
+    const bread = Shop.items.find(i => i.id === 'bread');
+    this.goToItem(bread);
+    runUntil(() => !this.mom.userData.path.length, 800);
+    ok('подойти к хлебу — карточка', this.cardItem === bread && !document.getElementById('card').classList.contains('hidden'));
+    const m0 = S.money, b0 = S.inv.bread;
+    document.querySelector('#card .card-btns button').click();
+    ok('купить хлеб', S.money === m0 - FOODS.bread.price && S.inv.bread === b0 + 1);
+    const bed = Shop.items.find(i => i.id === 'bed');
+    this.goToItem(bed); runUntil(() => !this.mom.userData.path.length, 800);
+    document.querySelector('#card .card-btns button').click();
+    ok('купить кровать', S.furniture.bed === true);
+    const sc = Shop.items.find(i => i.id === 'scooter');
+    this.goToItem(sc); runUntil(() => !this.mom.userData.path.length, 800);
+    document.querySelector('#card .card-btns button').click();
+    ok('купить самокат', S.vehicles.scooter === true);
+    const counter = Shop.items.find(i => i.kind === 'counter');
+    this.goToItem(counter); runUntil(() => !this.mom.userData.path.length, 800);
+    ok('касса — панель работы', this.panelLoc === 'shop');
+    this.closePanel();
+    this.walkTo(0, 9.5); runUntil(() => this.mode !== 'shop', 800);
+    ok('выход из магазина', this.mode === 'game' && this.mom.parent === World.scene);
+  });
+  step('транспорт')(() => {
+    this.mom.position.set(-8, 0, -10); this.kid.position.set(-7.5, 0, -9.6); this.trail = [];
+    S.riding = false; this.toggleRide();
+    ok('сесть на самокат', S.riding && this.vehMesh && this.vehMesh.visible && this.momSpeed() > 6);
+    const x0 = this.mom.position.x;
+    this.mom.userData.path = [{ x: -30, z: -10 }];
+    for (let i = 0; i < 20; i++) { feed(); this.frame(0.05); }
+    ok('едет быстрее пешком', x0 - this.mom.position.x > 6, 'проехала ' + (x0 - this.mom.position.x).toFixed(1));
+    S.vehicles.newcar = true; S.riding = true; this.applyRide();
+    ok('машина: мама внутри', !this.mom.visible && this.momSpeed() === 19);
+    S.riding = false; this.applyRide(); delete S.vehicles.newcar; this.applyRide();
+    ok('слезть', this.mom.visible && this.mom.userData.pose === 'stand');
+    this.mom.userData.path = [];
+  });
+  step('автобус')(() => {
+    S.money = 50; const m0 = S.money;
+    this.rideBus('bus_home', 'bus_office');
+    const d = World.locs.bus_office.door;
+    ok('поездка на автобусе', S.money === m0 - BUS_FARE && Math.hypot(this.mom.position.x - d.x, this.mom.position.z - d.z) < 0.5);
+  });
+  step('курьер')(() => {
+    S.exp = 10; S.stage = 1; S.time = 12; S.energy = 90; this.closePanel();
+    const m0 = S.money;
+    this.startJob('courier');
+    ok('курьер: 3 адреса', this.courier && this.courier.pts.length === 3);
+    for (const p of this.courier.pts) { this.mom.position.set(p.x, 0, p.z); this.frame(0.05); if (!this.courier) break; }
+    ok('курьер: доставка и оплата', !this.courier && S.money > m0, '+' + (S.money - m0));
+  });
   step('еда')(() => {
-    S.money = 100; const m0 = S.money;
-    this.buyFood('bread'); this.buyFood('milk');
-    ok('покупка еды', S.money === m0 - 14 && S.inv.bread === 2);
+    S.money = 100; S.inv.milk = 2; S.inv.bread = 2;
     S.momHunger = 30; S.kidHunger = 30;
     this.kid.position.copy(this.mom.position);
     this.eat('mom'); this.eat('kid');
@@ -868,8 +1553,8 @@ Game.selfTest = function () {
   for (const k in GAMES) step('игра ' + k)(() => {
     MG.start(k, { title: k, payFor: () => 1 }, () => { });
     MG.begin();
-    for (let i = 0; i < 60; i++) {
-      const x = 100 + (i * 37) % 520, y = 80 + (i * 53) % 320;
+    for (let i = 0; i < 200; i++) {
+      const x = 40 + (i * 37) % 640, y = 60 + (i * 53) % 370;
       MG.mdown = true;
       if (MG.game.down) MG.game.down(x, y);
       if (MG.game.move) MG.game.move(x, y, 12, 9, true);
@@ -878,7 +1563,8 @@ Game.selfTest = function () {
       if (MG.state !== 'play') break;
     }
     MG.mdown = false;
-    ok('игра ' + k + ' работает', true, 'счёт ' + Math.round(MG.game.score() * 100) + '%');
+    const sc = MG.game.score();
+    ok('игра ' + k + ' работает', isFinite(sc), 'счёт ' + Math.round(sc * 100) + '%');
     MG.active = false; MG.state = 'idle'; MG.el.classList.add('hidden');
   });
   step('этапы дома')(() => {
@@ -886,38 +1572,72 @@ Game.selfTest = function () {
     for (let s = 0; s <= 6; s++) {
       World.setHome(s, all);
       const d = World.locs.home.door;
-      ok('дом этап ' + s, World.walkable(d.x, d.z), 'детей в группе ' + World.homeGroup.children.length);
+      ok('дом этап ' + s, World.walkable(d.x, d.z), 'объектов ' + World.homeGroup.children.length);
     }
     S.stage = 6; S.furniture = all;
     this.mom.position.set(30, 0, 0); this.closePanel();
-    this.goToLoc('home'); let n = 0; while (this.mom.userData.path.length && n < 3000) { this.updateGame(0.05); n++; }
-    ok('путь к большому дому', this.panelLoc === 'home');
+    this.goToLoc('home'); runUntil(() => !this.mom.userData.path.length);
+    ok('путь к большому дому', this.panelLoc === 'home' && !this.dead);
     this.closePanel();
   });
-  step('сон и время')(() => {
-    S.time = 22; S.energy = 20; const d0 = S.day;
+  step('сон, счета, итоги дня')(() => {
+    S.time = 22; S.energy = 20; S.stage = 5; S.money = 100; const d0 = S.day;
+    S.momHunger = S.kidHunger = 90; S.vehicles = { moped: true }; S.ledger = { inc: {}, exp: {} };
     this.advanceSteps(9, 'sleep');
     ok('сон до утра', S.day === d0 + 1 && S.energy > 60, 'энергия ' + S.energy.toFixed(0) + ', ' + fmtTime(S.time));
+    ok('счета списаны', S.money === 100 - BILLS[5] - 3 && S.lastDay && sumObj(S.lastDay.exp) === BILLS[5] + 3, 'деньги ' + S.money);
+    this.openPanel('daysum');
+    ok('окно итогов дня', document.getElementById('panel').textContent.indexOf('Итоги дня') >= 0);
+    this.closePanel(); this.openPanel('fin');
+    ok('окно финансов', document.getElementById('panel').textContent.indexOf('Обязательные') >= 0);
+    this.closePanel();
     S.day = 6; this.newDay();
     ok('зима', seasonOf(6) === 1 && World.snow.visible);
   });
+  step('голод: медленнее')(() => {
+    S.momHunger = S.kidHunger = S.energy = 100; S.kidMood = 100; S.time = 8; S.kidFollow = true;
+    this.advanceSteps(10, 'awake');
+    ok('за 10 ч сытость > 70', S.momHunger > 80 && S.kidHunger > 75, S.momHunger.toFixed(0) + '/' + S.kidHunger.toFixed(0));
+    ok('настроение с мамой почти не падает', S.kidMood > 90, S.kidMood.toFixed(0));
+  });
+  step('голод: смерть и загрузка')(() => {
+    this.selfTesting = true;
+    S.day = 3; S.momHunger = 50; S.kidHunger = 0; S.kidHealth = 30; S.time = 10; this.dead = false; this.mode = 'game';
+    this.saveCheckpoint();
+    this.advanceSteps(8, 'awake');
+    ok('малыш без еды — конец игры', this.dead && this.mode === 'over' && !document.getElementById('gameover').classList.contains('hidden'));
+    ok('кнопка загрузки', document.getElementById('go-load').textContent.indexOf('дня 3') >= 0);
+    this.loadAfterDeath();
+    ok('загрузка после смерти', this.mode === 'game' && !this.dead && S.kidHealth === 30);
+  });
+  step('сбила машина')(() => {
+    S.kidHunger = S.momHunger = 90; this.dead = false;
+    const car = Traffic.cars.find(c => c.lane.axis === 'x' && c.lane.dir === 1 && !c.bus);
+    car.v = 9;
+    this.mom.userData.path = []; S.riding = false; this.applyRide();
+    this.mom.position.set(car.s + 1, 0, car.lane.fixed);
+    this.checkTraffic();
+    ok('на дороге — конец игры', this.dead && this.mode === 'over');
+    this.menuAfterDeath();
+    ok('выход в меню', this.mode === 'menu');
+    this.continueGame();
+  });
   step('сенсорное управление')(() => {
-    S.stage = 0; World.setHome(0, {}); this.closePanel(); this.busy = false;
+    S.stage = 0; World.setHome(0, {}); this.closePanel(); this.busy = false; this.dead = false; this.mode = 'game';
     this.mom.position.set(0, 0, 0); this.mom.userData.path = []; this.updateCamera(1);
     const el = this.renderer.domElement;
     const fire = (type, id, x, y) => el.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', clientX: x, clientY: y, isPrimary: id === 1, bubbles: true, button: 0 }));
     const W = window.innerWidth, H = window.innerHeight;
-    fire('pointerdown', 1, W * 0.3, H * 0.7); fire('pointerup', 1, W * 0.3, H * 0.7);
-    ok('тап пальцем — мама идёт', this.mom.userData.path.length > 0);
-    this.mom.userData.path = [];
+    fire('pointerdown', 1, W * 0.5, H * 0.62); fire('pointerup', 1, W * 0.5, H * 0.62);
+    ok('тап пальцем — мама идёт', this.mom.userData.path.length > 0 || this.panelLoc);
+    this.mom.userData.path = []; this.closePanel();
     const y0 = this.cam.yaw;
     fire('pointerdown', 1, 300, 300); fire('pointermove', 1, 340, 300); fire('pointermove', 1, 420, 310); fire('pointerup', 1, 420, 310);
-    ok('провести пальцем — камера вращается, мама стоит', this.cam.yaw !== y0 && this.mom.userData.path.length === 0);
+    ok('провести пальцем — камера вращается', this.cam.yaw !== y0 && this.mom.userData.path.length === 0);
     const d0 = this.cam.dist;
     fire('pointerdown', 1, 400, 300); fire('pointerdown', 2, 500, 300);
     fire('pointermove', 2, 700, 300); fire('pointerup', 2, 700, 300); fire('pointerup', 1, 400, 300);
     ok('два пальца — приближение', this.cam.dist < d0 && this.mom.userData.path.length === 0, d0.toFixed(1) + ' → ' + this.cam.dist.toFixed(1));
-    // мини-игра пальцем
     MG.start('office', { title: 't', payFor: () => 1 }, () => { }); MG.begin();
     MG.game.spots.push({ x: 300, y: 200, life: 2, kind: 'coffee', r: 0 });
     const r = MG.canvas.getBoundingClientRect();
@@ -928,12 +1648,42 @@ Game.selfTest = function () {
   step('сохранение')(() => {
     S.money = 777; this.save();
     const d = this.loadSave();
-    ok('сохранение/загрузка', d && d.money === 777);
+    ok('сохранение/загрузка', d && d.money === 777 && d.v === 2);
+    localStorage.removeItem(SAVE_KEY);
+    localStorage.setItem(OLD_SAVE_KEY, JSON.stringify({ day: 4, money: 55, stage: 2, inv: { bread: 3 } }));
+    const old = this.normalize(this.loadSave());
+    ok('старое сохранение подхватывается', old.money === 55 && old.inv.candy === 0 && old.momHealth === 100);
+    localStorage.removeItem(OLD_SAVE_KEY);
   });
+  window.setTimeout = realSetTimeout;
+  this.selfTesting = false;
   const el = document.getElementById('errlog');
   el.style.display = 'block'; el.style.background = '#123'; el.style.maxHeight = '100vh'; el.style.fontSize = '13px';
   el.textContent = out.join('\n');
-  localStorage.removeItem(SAVE_KEY);
+  localStorage.removeItem(SAVE_KEY); localStorage.removeItem(CP_KEY);
+};
+
+// Проверка безопасности переходов: много случайных поездок по городу
+Game.stressTest = function (trips) {
+  const ids = Object.keys(World.locs), out = [];
+  this.selfTesting = true;
+  const realSetTimeout = window.setTimeout; window.setTimeout = function (fn) { fn(); return 0; };
+  S = defaultState(); S.time = 9; this.enterGame(false);
+  let deaths = 0, stuck = 0, frames = 0;
+  for (let i = 0; i < trips; i++) {
+    const id = ids[Math.floor(Math.random() * ids.length)];
+    this.closePanel(); if (this.mode === 'shop') this.exitShop(true);
+    S.vehicles.moped = true; S.riding = i % 2 === 0; this.applyRide();
+    this.goToLoc(id);
+    let n = 0;
+    while (this.mom.userData.path.length && n < 6000 && !this.dead) { S.momHunger = S.kidHunger = S.energy = 100; this.frame(0.05); n++; }
+    frames += n;
+    if (this.dead) { deaths++; out.push('СБИТА по пути к ' + id + ': ' + this.lastHit); this.dead = false; this.mode = 'game'; this.mom.rotation.set(0, 0, 0); this.kid.rotation.set(0, 0, 0); document.getElementById('gameover').classList.add('hidden'); }
+    if (n >= 6000) { stuck++; out.push('ЗАСТРЯЛА: ' + id); }
+  }
+  window.setTimeout = realSetTimeout; this.selfTesting = false;
+  out.push('поездок ' + trips + ', сбита ' + deaths + ', застряла ' + stuck + ', игровых минут ' + Math.round(frames * 0.05 / 60));
+  const el = document.getElementById('errlog'); el.style.display = 'block'; el.textContent = out.join('\n');
 };
 
 window.addEventListener('load', () => Game.init());

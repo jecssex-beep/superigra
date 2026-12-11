@@ -9,16 +9,18 @@
 </head>
 <body>
 <div id="labels"></div>
+<div id="vignette"></div>
 
 <!-- Главное меню -->
 <div id="menu" class="screen">
   <div class="menu-box">
+    <div class="logo">🏠</div>
     <h1>С нуля</h1>
     <p class="sub">История одной мамы</p>
-    <button id="btn-new" class="big">Новая игра</button>
+    <button id="btn-new" class="big primary">Новая игра</button>
     <button id="btn-continue" class="big">Продолжить</button>
     <button id="btn-fullscreen">⛶ На весь экран</button>
-    <p class="help">ЛКМ — идти / выбрать место &nbsp;·&nbsp; Колесо — приблизить &nbsp;·&nbsp; ПКМ или Q/E — вращать камеру</p>
+    <p class="help">ЛКМ — идти / выбрать место &nbsp;·&nbsp; Колесо — приблизить &nbsp;·&nbsp; ПКМ или Q/E — вращать камеру &nbsp;·&nbsp; R — сесть на транспорт</p>
   </div>
 </div>
 
@@ -38,23 +40,36 @@
   </div>
   <div id="hud-stats" class="card">
     <div class="who">👩 Мама</div>
-    <div class="stat"><span>Сытость</span><div class="bar"><i id="b-mh"></i></div></div>
-    <div class="stat"><span>Энергия</span><div class="bar"><i id="b-en"></i></div></div>
+    <div class="stat"><span>🍞 Сытость</span><div class="bar"><i id="b-mh"></i></div></div>
+    <div class="stat"><span>⚡ Энергия</span><div class="bar"><i id="b-en"></i></div></div>
+    <div class="stat hp hidden" id="row-mhp"><span>❤ Здоровье</span><div class="bar"><i id="b-mhp"></i></div></div>
     <div class="who">👶 Малыш</div>
-    <div class="stat"><span>Сытость</span><div class="bar"><i id="b-kh"></i></div></div>
-    <div class="stat"><span>Настроение</span><div class="bar"><i id="b-km"></i></div></div>
+    <div class="stat"><span>🍼 Сытость</span><div class="bar"><i id="b-kh"></i></div></div>
+    <div class="stat"><span>😊 Настроение</span><div class="bar"><i id="b-km"></i></div></div>
+    <div class="stat hp hidden" id="row-khp"><span>❤ Здоровье</span><div class="bar"><i id="b-khp"></i></div></div>
     <div id="hud-inv"></div>
   </div>
   <div id="hud-goal" class="card"></div>
+  <div id="alert" class="hidden"></div>
+  <div id="courier" class="card hidden">
+    <div id="courier-text"></div>
+    <div class="bar"><i id="courier-bar"></i></div>
+    <button id="courier-cancel">Отменить</button>
+  </div>
   <div id="hud-buttons">
-    <button id="hb-eat">🍞 Поесть</button>
-    <button id="hb-feed">🍼 Покормить малыша</button>
+    <button id="hb-eat"><i>🍞</i><span>Поесть</span></button>
+    <button id="hb-feed"><i>🍼</i><span>Покормить</span></button>
+    <button id="hb-play"><i>🧸</i><span>Играть</span></button>
     <button id="hb-kid"></button>
-    <button id="hb-home">🏠 Домой</button>
-    <button id="hb-cut">👁 Заглянуть в дом</button>
-    <button id="hb-menu">☰ Меню</button>
+    <button id="hb-ride" class="hidden"></button>
+    <button id="hb-home"><i>🏠</i><span>Домой</span></button>
+    <button id="hb-exit" class="hidden"><i>🚪</i><span>Выйти</span></button>
+    <button id="hb-fin"><i>📊</i><span>Деньги</span></button>
+    <button id="hb-cut"><i>👁</i><span>В дом</span></button>
+    <button id="hb-menu"><i>☰</i><span>Меню</span></button>
   </div>
   <div id="panel" class="card hidden"></div>
+  <div id="card" class="card hidden"></div>
 </div>
 
 <!-- Мини-игры -->
@@ -73,8 +88,18 @@
     <p id="ending-stats"></p>
   </div>
   <div>
-    <button id="end-continue" class="big">Продолжить играть</button>
+    <button id="end-continue" class="big primary">Продолжить играть</button>
     <button id="end-menu" class="big">В главное меню</button>
+  </div>
+</div>
+
+<div id="gameover" class="screen hidden">
+  <div class="menu-box over">
+    <div class="logo">💔</div>
+    <h1>Игра окончена</h1>
+    <p id="go-reason" class="sub"></p>
+    <button id="go-load" class="big primary">↺ Загрузить сохранение</button>
+    <button id="go-menu" class="big">Главное меню</button>
   </div>
 </div>
 
@@ -92,8 +117,11 @@
 <script src="lib/three.min.js"></script>
 <script src="js/models.js"></script>
 <script src="js/houses.js"></script>
+<script src="js/nav.js"></script>
 <script src="js/world.js"></script>
+<script src="js/traffic.js"></script>
 <script src="js/minigames.js"></script>
+<script src="js/shop.js"></script>
 <script src="js/cutscene.js"></script>
 <script src="js/game.js"></script>
 </body>

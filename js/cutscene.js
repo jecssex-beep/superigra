@@ -74,7 +74,7 @@ const Cutscene = {
     mom.add(kid);
     kid.position.set(-0.05, 1.08, 0.34); kid.rotation.set(0, 0, Math.PI / 2 - 0.15);
     kid.scale.setScalar(0.52 / 1);
-    kid.userData.head.children.forEach(function (c) { if (c.geometry && c.geometry.parameters && c.geometry.parameters.height === 0.055) c.scale.y = 0.2; }); // закрытые глазки
+    kid.userData.eyes.forEach(function (e) { e.scale.y = 0.2; }); // закрытые глазки
   },
 
   start: function (onEnd) {
@@ -135,6 +135,7 @@ const Cutscene = {
       const step = w.speed * dt;
       if (d <= step) { o.position.x = p[0]; o.position.z = p[1]; w.pts.shift(); if (!w.pts.length && w.cb) w.cb(); }
       else { o.position.x += dx / d * step; o.position.z += dz / d * step; faceTo(o, p[0], p[1], Math.min(1, dt * 8)); }
+      if (this.phase === 'street') o.position.y = World.groundY(o.position.x, o.position.z);
       w.moving = w.pts.length > 0;
     }
     this.walkers = this.walkers.filter(w => w.pts.length > 0);
@@ -146,14 +147,14 @@ const Cutscene = {
     const mom = this.mom, kid = this.kid;
     mom.parent && mom.parent.remove(mom);
     World.scene.add(mom);
-    mom.position.set(1.5, 0, -14); mom.rotation.set(0, 0, 0);
+    mom.position.set(-9, 0.16, -10.2); mom.rotation.set(0, Math.PI / 2, 0);
     setPose(mom, 'carry');
     this.walkers = [];
-    this.walk(mom, [[1.0, -9], [0.2, 0.5]], 1.25, () => {
+    this.walk(mom, [[-0.6, -10.2], [0, -8.9], [0.2, 0.5]], 1.25, () => {
       // опускает малыша на землю
       mom.remove(kid); World.scene.add(kid);
       kid.position.set(0.9, 0, 0.9); kid.rotation.set(0, -0.5, 0); kid.scale.setScalar(0.52);
-      kid.userData.head.children.forEach(function (c) { c.scale.y = 1; });
+      kid.userData.eyes.forEach(function (e) { e.scale.y = 1; });
       setPose(mom, 'stand'); mom.rotation.y = 0.2;
     });
   },
@@ -193,6 +194,7 @@ const Cutscene = {
       animPerson(mom, moving, dt, 7);
       const tt = this.t - 26;
       cam.position.set(mom.position.x + 7 - tt * 0.05, 3.5 + tt * 0.12, mom.position.z + 9 + tt * 0.08);
+      this.camLook = this.camLook || new THREE.Vector3();
       cam.lookAt(mom.position.x, 1.0, mom.position.z - 1);
       World.updateTime(23.2, mom.position, dt);
     }
@@ -210,6 +212,7 @@ const Cutscene = {
     // вернуть малыша обратно к маме-модели кат-сцены, удалить модели из мира
     if (this.mom.parent) this.mom.parent.remove(this.mom);
     if (this.kid.parent) this.kid.parent.remove(this.kid);
+    this.kid.userData.eyes.forEach(function (e) { e.scale.y = 1; });
     this.mom.add(this.kid);
     const cb = this.onEnd; this.onEnd = null;
     if (cb) cb();
