@@ -1336,6 +1336,11 @@ const Game = {
   /* ---------------- Интерфейс ---------------- */
   bindUI: function () {
     const $ = id => document.getElementById(id);
+    this.loadFolds();
+    $('fold-left').onclick = e => { e.stopPropagation(); this.toggleFold('left'); };
+    $('hud-mini').onclick = e => { e.stopPropagation(); this.toggleFold('left'); };
+    $('goal-mini').onclick = e => { e.stopPropagation(); this.toggleFold('right'); };
+    $('hud-goal').addEventListener('click', e => { if (e.target.closest('[data-fold]')) { e.stopPropagation(); this.toggleFold('right'); } });
     const on = (id, fn) => { $(id).onclick = () => { Sfx.ensure(); Sfx.click(); fn(); }; };
     on('btn-new', () => this.newGame());
     on('btn-continue', () => this.continueGame());
@@ -1439,7 +1444,68 @@ const Game = {
     const dc = this.dailyCosts(); if (dc) hint.push('<small>Расходы каждый день: ' + dc + ' 💰 (счета, транспорт)</small>');
     const locked = Object.keys(JOBS).map(k => JOBS[k]).filter(j => j.minExp > S.exp || j.minStage > S.stage).sort((a, b) => a.minExp - b.minExp)[0];
     if (locked) hint.push('<small>Скоро: «' + locked.name + '» — ' + locked.minExp + ' ⭐' + (locked.minStage > S.stage ? ' и «' + HOUSES[locked.minStage].name + '»' : '') + '</small>');
-    $('hud-goal').innerHTML = g + hint.join('<br>');
+    $('hud-goal').innerHTML = '<button class="fold" data-fold="right" title="Свернуть">▴</button>' + g + hint.join('<br>');
+    // свёрнутые плашки
+    $('mini-money').textContent = '💰 ' + S.money; $('mini-money').className = S.money < 0 ? 'debt' : '';
+    [['mb-mh', S.momHunger], ['mb-en', S.energy], ['mb-kh', S.kidHunger], ['mb-km', S.kidMood]].forEach(b => { const e = $(b[0]); e.style.width = clamp(b[1], 0, 100) + '%'; e.className = b[1] < 25 ? 'low' : b[1] < 50 ? 'mid' : ''; });
+    const crit = this.criticals();
+    $('hud-mini').classList.toggle('crit', crit.some(c => c[2] === 'left'));
+    $('goal-mini').classList.toggle('crit', crit.some(c => c[2] === 'right'));
+    this.critPopups(crit);
+  },
+  // критичные состояния: [ключ, текст, какая плашка мигает]
+  criticals: function () {
+    const c = [], kn = KID_AGES[S.kidAge || 0].name;
+    if (S.kidHunger < 25) c.push(['kh', '🍼 ' + kn + ' голоден!', 'left']);
+    if (S.momHunger < 20) c.push(['mh', '🍞 Мама голодна!', 'left']);
+    if (S.energy < 20) c.push(['en', '⚡ Мало сил — пора спать!', 'left']);
+    if (S.kidMood < 20) c.push(['km', '😢 ' + kn + ' грустит — поиграйте!', 'left']);
+    if (S.momHealth < 50 || S.kidHealth < 50) c.push(['hp', '❤ Здоровье в опасности!', 'left']);
+    if (S.money < 0) c.push(['debt', '💰 Долг! Нужно заработать.', 'left']);
+    if (typeof Crime !== 'undefined' && Crime.list.some(v => v.state === 'chase')) c.push(['villain', '😠 Опасность! Злодей рядом!', 'left']);
+    const E = S.kidAge === 1 ? EDU.kindergarten : S.kidAge === 2 ? EDU.school : null;
+    if (E && isWorkday(S.day) && !S.daily.checked && S.kidAt !== 'edu' && S.time >= 6 && S.time < E.dropEnd) c.push(['drop', (S.kidAge === 1 ? '🧸 Отведите ребёнка в садик' : '🏫 Отведите ребёнка в школу') + ' до ' + E.dropEnd + ':00', 'right']);
+    if (E && S.kidAt === 'edu' && S.time >= E.pickFrom) c.push(['pick', '🎒 Заберите ребёнка ' + E.where + ' до ' + E.close + ':00', 'right']);
+    return c;
+  },
+  // новое критичное предупреждение при свёрнутой панели — всплывает сверху на 3 секунды
+  critPopups: function (crit) {
+    const seen = this.critSeen || {}, now = {};
+    const hud = document.getElementById('hud');
+    for (const c of crit) {
+      now[c[0]] = true;
+      if (seen[c[0]]) continue;
+      if (this.mode === 'game' && hud.classList.contains(c[2] === 'left' ? 'left-min' : 'right-min')) this.showCritPop(c[1]);
+    }
+    this.critSeen = now;
+  },
+  showCritPop: function (text) {
+    const el = document.getElementById('crit-pop');
+    el.textContent = text; el.classList.remove('hidden', 'out');
+    el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+    clearTimeout(this.critTimer1); clearTimeout(this.critTimer2);
+    this.critTimer1 = setTimeout(() => el.classList.add('out'), 2600);
+    this.critTimer2 = setTimeout(() => el.classList.add('hidden'), 3000);
+  },
+  // свернуть/развернуть панели; состояние хранится отдельно от сохранения игры
+  HUD_KEY: 'mama_hud_folds',
+  isPhone: function () { return window.matchMedia('(max-width: 820px), (max-height: 520px)').matches; },
+  loadFolds: function () {
+    let f = null;
+    try { f = JSON.parse(localStorage.getItem(this.HUD_KEY)); } catch (e) { f = null; }
+    if (!f || typeof f.left !== 'boolean') { const p = this.isPhone(); f = { left: p, right: p }; }
+    this.applyFolds(f, false);
+  },
+  applyFolds: function (f, store) {
+    this.folds = f;
+    const hud = document.getElementById('hud');
+    hud.classList.toggle('left-min', f.left); hud.classList.toggle('right-min', f.right);
+    document.body.classList.toggle('hud-min', f.left && f.right);
+    if (store) try { localStorage.setItem(this.HUD_KEY, JSON.stringify(f)); } catch (e) {}
+  },
+  toggleFold: function (side) {
+    const f = Object.assign({}, this.folds); f[side] = !f[side];
+    this.applyFolds(f, true); Sfx.click();
   },
 
   callPolice: function (id) {
@@ -1657,6 +1723,7 @@ const Game = {
       document.getElementById('menu').classList.add('hidden');
       this.enterGame(false);
       if (q.has('villain')) { const o = makeVillain(); addMoodSprite(o, '😠', 0.6); o.position.set(this.mom.position.x + 3, 0, this.mom.position.z + 1.5); World.scene.add(o); Crime.list.push({ o: o, state: 'wander', path: [], repath: 9, chaseT: 0, fleeT: 0, wait: 99 }); Crime.enabled = false; }
+      if (q.get('fold')) this.applyFolds({ left: q.get('fold').indexOf('l') >= 0, right: q.get('fold').indexOf('r') >= 0 }, false);
       if (q.get('cam')) this.cam.dist = +q.get('cam');
       if (q.get('yaw')) this.cam.yaw = +q.get('yaw');
       if (q.get('pitch')) this.cam.pitch = +q.get('pitch');
@@ -1950,6 +2017,29 @@ Game.selfTest = function () {
     this.advanceSteps(7, 'awake');
     ok('подросток вернулся из школы', S.kidAt === null);
     S.day = 2; S.kidAge = 0; this.setKidModel(0); S.kidFollow = true; S.kidAt = null; this.kid.visible = true; S.daily = {};
+  });
+  step('сворачиваемые панели')(() => {
+    const hud = document.getElementById('hud'), saved = localStorage.getItem(this.HUD_KEY);
+    localStorage.removeItem(this.HUD_KEY); this.loadFolds();
+    const phone = this.isPhone();
+    ok('по умолчанию: ' + (phone ? 'телефон — свёрнуты' : 'компьютер — развёрнуты'), hud.classList.contains('left-min') === phone && hud.classList.contains('right-min') === phone);
+    this.applyFolds({ left: false, right: false }, false);
+    document.getElementById('fold-left').click();
+    ok('кнопка сворачивает левую панель', hud.classList.contains('left-min') && getComputedStyle(document.getElementById('hud-stats')).display === 'none' && getComputedStyle(document.getElementById('hud-mini')).display !== 'none');
+    this.updateHUD(); document.querySelector('#hud-goal [data-fold]').click();
+    ok('кнопка сворачивает правую панель', hud.classList.contains('right-min') && getComputedStyle(document.getElementById('goal-mini')).display !== 'none');
+    this.applyFolds({ left: false, right: false }, false); this.loadFolds();
+    ok('состояние запоминается', hud.classList.contains('left-min') && hud.classList.contains('right-min'));
+    this.mode = 'game'; S.kidHunger = 10; this.critSeen = {}; this.updateHUD();
+    ok('плашка мигает красным при опасности', document.getElementById('hud-mini').classList.contains('crit'));
+    const pop = document.getElementById('crit-pop');
+    ok('предупреждение всплывает', pop.textContent.indexOf('голоден') >= 0);
+    S.kidHunger = 90; this.updateHUD();
+    ok('мигание прекращается', !document.getElementById('hud-mini').classList.contains('crit'));
+    document.getElementById('hud-mini').click(); document.getElementById('goal-mini').click();
+    ok('плашки разворачивают панели', !hud.classList.contains('left-min') && !hud.classList.contains('right-min'));
+    if (saved) localStorage.setItem(this.HUD_KEY, saved); else localStorage.removeItem(this.HUD_KEY);
+    this.loadFolds();
   });
   step('сенсорное управление')(() => {
     S.stage = 0; World.setHome(0, {}); this.closePanel(); this.busy = false; this.dead = false; this.mode = 'game';
