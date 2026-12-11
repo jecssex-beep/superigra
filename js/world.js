@@ -22,6 +22,8 @@ const World = {
     canteen: { name: 'Столовая', icon: '🍽️', x: 38, z: 4, w: 9, d: 7, h: 3.6, wall: '#d7d0c4', roofColor: '#6d6d6d', sign: 'СТОЛОВАЯ', signBg: '#fff', signFg: '#c62828', winCount: 3 },
     restaurant: { name: 'Ресторан «Вкусно»', icon: '👩‍🍳', x: 38, z: 27, w: 10, d: 8, h: 4.4, wall: '#f1e3c6', roofColor: '#8e2b2b', roof: 'gable', sign: 'РЕСТОРАН «ВКУСНО»', signBg: '#8e2b2b', signFg: '#ffd54f', awning: '#8e2b2b', winCount: 3, glassDoor: true },
     florist: { name: 'Цветы «Ромашка»', icon: '💐', x: -4, z: 20, w: 6, d: 5, h: 3.2, wall: '#f8bbd0', roofColor: '#ad1457', sign: 'ЦВЕТЫ', signBg: '#ad1457', signFg: '#fff', awning: '#ec407a', glassDoor: true },
+    kindergarten: { name: 'Детский сад «Солнышко»', icon: '🧸', x: 9, z: 19, w: 8, d: 6, h: 3.4, wall: '#fff3b0', roofColor: '#ef6c00', roof: 'gable', roofH: 1.6, sign: 'ДЕТСКИЙ САД', signBg: '#ef6c00', signFg: '#fff', winCount: 3 },
+    school: { name: 'Школа № 1', icon: '🏫', x: 54, z: -4, w: 12, d: 7, h: 7, floors: 2, wall: '#e8c9a0', roofColor: '#7b3f2a', sign: 'ШКОЛА № 1', signBg: '#1565c0', signFg: '#fff', winCount: 4, trim: '#fafafa' },
     atelier: { name: 'Ателье «Иголка»', icon: '🧵', x: 8, z: 32, w: 7, d: 5, h: 3.4, wall: '#d1c4e9', roofColor: '#4527a0', roof: 'gable', roofH: 1.4, sign: 'АТЕЛЬЕ', signBg: '#4527a0', signFg: '#fff' }
   },
   STOPS: [
@@ -59,6 +61,7 @@ const World = {
     this.buildPlot();
     this.buildLocations();
     this.buildStops();
+    this.buildBooths();
     this.buildPark();
     this.buildDecor();
     this.buildLampLights();
@@ -66,6 +69,7 @@ const World = {
     mergeStatic(this.static);
     this.buildNPCs();
     this.rebuildGrid();
+    this.findDarkSpots();
   },
 
   addRect: function (x1, z1, x2, z2, list) { (list || this.staticRects).push([Math.min(x1, x2), Math.min(z1, z2), Math.max(x1, x2), Math.max(z1, z2)]); },
@@ -326,6 +330,33 @@ const World = {
     this.scene.add(this.snow);
   },
 
+  BOOTHS: [[10, -8.2, 'S'], [-30, -19.8, 'N'], [40, -8.2, 'S'], [27.4, 18, 'E'], [-16, 10.5, 'P']],
+  buildBooths: function () {
+    this.BOOTHS.forEach((b, i) => {
+      const g = makePhoneBooth();
+      const ry = b[2] === 'S' ? Math.PI : b[2] === 'E' ? -Math.PI / 2 : 0;
+      this.add(g, b[0], b[1], ry);
+      this.addRect(b[0] - 0.7, b[1] - 0.7, b[0] + 0.7, b[1] + 0.7);
+      const id = 'police' + i;
+      this.hitBox(id, b[0], 1.3, b[1], 1.4, 2.8, 1.4);
+      const door = b[2] === 'S' ? { x: b[0], z: -10.2 } : b[2] === 'N' ? { x: b[0], z: -17.8 } : b[2] === 'E' ? { x: 25.8, z: b[1] } : { x: b[0] + 1.6, z: b[1] };
+      this.locs[id] = { id: id, name: 'Телефон полиции', icon: '☎️', x: b[0], z: b[1], labelY: 3.3, door: door, police: true };
+    });
+  },
+  // Тёмные места вдали от фонарей — там прячутся злодеи
+  findDarkSpots: function () {
+    const out = [];
+    for (let k = 0; k < 4000 && out.length < 160; k++) {
+      const x = rnd(-72, 72), z = rnd(-70, 70);
+      if (!this.nav.walkable(x, z) || Traffic.isRoad(x, z)) continue;
+      if (x > -10 && x < 10 && z > -9 && z < 10) continue;
+      let near = 99; for (const l of this.lamps) near = Math.min(near, Math.hypot(l.x - x, l.z - z));
+      out.push({ x: x, z: z, dark: near > 10 });
+    }
+    this.darkSpots = out.filter(p => p.dark);
+    this.anySpots = out;
+  },
+  litAt: function (x, z) { for (const l of this.lamps) if (Math.abs(l.x - x) < 8 && Math.hypot(l.x - x, l.z - z) < 8) return true; return false; },
   /* ---------- Прохожие на тротуарах ---------- */
   buildNPCs: function () {
     const segs = [
@@ -341,12 +372,17 @@ const World = {
       if (sg[0] === 'x') p.position.set(t, 0.16, sg[1] + rnd(-0.4, 0.4)); else p.position.set(sg[1] + rnd(-0.4, 0.4), 0.16, t);
       if (sg[1] === 15 || sg[0] === 'z' && sg[1] === -30) p.position.y = 0.05;
       this.scene.add(p);
-      this.npcs.push({ o: p, seg: sg, target: null, wait: rnd(0, 3), speed: rnd(1.1, 1.7) * (p.userData.baseScale < 0.8 ? 1.2 : 1) });
+      const kind = p.userData.baseScale > 0.8 && i % 3 === 0 ? 'kind' : 'normal';
+      addMoodSprite(p, kind === 'kind' ? '😊' : '😐', 0.5);
+      p.traverse(c => { c.userData.npcIdx = i; });
+      this.npcs.push({ o: p, seg: sg, target: null, wait: rnd(0, 3), speed: rnd(1.1, 1.7) * (p.userData.baseScale < 0.8 ? 1.2 : 1), kind: kind, idx: i });
     }
   },
   updateNPCs: function (dt) {
     for (const n of this.npcs) {
       const o = n.o;
+      if (n.hold && (n.holdT = (n.holdT || 0) + dt) > 40 && Game.talkNPC !== n) { n.hold = false; n.holdT = 0; }
+      if (n.hold) { animPerson(o, false, dt); if (n.holdAt) faceTo(o, n.holdAt.x, n.holdAt.z, Math.min(1, dt * 6)); continue; }
       if (n.wait > 0) { n.wait -= dt; animPerson(o, false, dt); continue; }
       if (!n.target) {
         const sg = n.seg, t = rnd(sg[2], sg[3]);
@@ -359,6 +395,11 @@ const World = {
       faceTo(o, n.target.x, n.target.z, Math.min(1, dt * 8));
       animPerson(o, true, dt, 7 * n.speed / 1.4);
     }
+  },
+
+  pickNPC: function (rc) {
+    const hit = rc.intersectObjects(this.npcs.map(n => n.o), true)[0];
+    return hit && hit.object.userData.npcIdx !== undefined ? this.npcs[hit.object.userData.npcIdx] : null;
   },
 
   refreshInteractables: function () {

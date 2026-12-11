@@ -48,6 +48,7 @@ button.wide { display: block; width: 100%; margin-top: 12px; }
 @keyframes shake { 0% { transform: translate(-50%, 0); } 25% { transform: translate(calc(-50% + 2px), 1px); } 50% { transform: translate(calc(-50% - 2px), -1px); } 75% { transform: translate(calc(-50% + 1px), -2px); } }
 #bigtext { position: absolute; top: 38%; left: 50%; transform: translate(-50%, -50%); text-align: center; font-size: 40px; line-height: 1.5; color: #fff3df; text-shadow: 0 3px 14px #000; opacity: 0; transition: opacity 1.5s; width: 90%; }
 #bigtext.show { opacity: 1; }
+#bigtext .title { font-size: 96px; letter-spacing: 6px; color: #ffe9c7; text-shadow: 0 4px 30px rgba(255,160,60,.5), 0 2px 0 #7a4a1a; }
 #skip { position: absolute; right: 20px; bottom: 16px; pointer-events: auto; background: rgba(255,255,255,.18); color: rgba(255,255,255,.9); box-shadow: none; font-size: 15px; }
 #skip:hover { background: rgba(255,255,255,.3); }
 
@@ -139,6 +140,7 @@ button.wide { display: block; width: 100%; margin-top: 12px; }
 #ending h1 { font-size: 80px; margin: 0; color: #fff6e0; text-shadow: 0 4px 24px rgba(0,0,0,.7), 0 0 4px rgba(0,0,0,.5); }
 #ending p { color: #fff; font-size: 18px; background: rgba(0,0,0,.45); padding: 6px 16px; border-radius: 10px; margin: 6px 0 0; }
 #ending .top { text-align: center; }
+#ending .game-name { color: #ffe9c7; font-size: 22px; letter-spacing: 8px; text-transform: uppercase; text-shadow: 0 2px 8px rgba(0,0,0,.7); }
 #ending button { pointer-events: auto; }
 @keyframes fadeIn { from { opacity: 0; } }
 

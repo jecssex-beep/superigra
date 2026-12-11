@@ -116,6 +116,18 @@ const Shop = {
     this.add('counter', 'counter', -9, 5.2, -9, 6.6, 2.4);
     const cs = makeSign('КАССА · РАБОТА', 3, 0.5, '#2e7d32', '#ffffff'); cs.position.set(-9, 2.5, 5.3); st.add(cs);
     st.add(box(0.03, 1.2, 0.03, '#555', -10.2, 3.1, 5.3)); st.add(box(0.03, 1.2, 0.03, '#555', -7.8, 3.1, 5.3));
+    // ---------- Безопасность ----------
+    const gt = new THREE.Group();
+    gt.add(box(3, 0.9, 1, '#455a64', 0, 0.45, 0)); gt.add(box(3.1, 0.06, 1.1, '#90a4ae', 0, 0.92, 0));
+    const fl = new THREE.Group(); const fb = cyl(0.07, 0.09, 0.4, '#fdd835', 8, 0, 0, 0); fb.rotation.z = Math.PI / 2; fl.add(fb); const fh = cyl(0.12, 0.09, 0.1, '#424242', 8, 0.24, 0, 0); fh.rotation.z = Math.PI / 2; fl.add(fh); fl.position.set(-1, 1.05, 0); gt.add(fl);
+    gt.add(cyl(0.08, 0.08, 0.36, '#c62828', 8, 0, 1.13, 0)); gt.add(cyl(0.04, 0.05, 0.08, '#222', 6, 0, 1.35, 0));
+    gt.add(box(0.26, 0.24, 0.12, '#b0bec5', 1, 1.07, 0)); const sh = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.025, 6, 12, Math.PI), mat('#9e9e9e')); sh.position.set(1, 1.19, 0); gt.add(sh);
+    gt.position.set(-3.5, 0, 5.4); st.add(gt);
+    R(-5.1, 4.8, -1.9, 6.0);
+    const gs = makeSign('БЕЗОПАСНОСТЬ', 2.6, 0.4, '#455a64', '#ffffff'); gs.position.set(-3.5, 1.7, 5.2); st.add(gs);
+    this.add('gear', 'flashlight', -4.5, 5.4, -4.5, 6.6, 1.7);
+    this.add('gear', 'spray', -3.5, 5.4, -3.5, 6.6, 2.5);
+    this.add('gear', 'lock', -2.5, 5.4, -2.5, 6.6, 3.3);
     // тележки, цветы
     for (let i = 0; i < 3; i++) {
       const cart = new THREE.Group(); cart.add(box(0.7, 0.45, 0.9, '#b0bec5', 0, 0.65, 0)); cart.add(box(0.05, 0.8, 0.05, '#9e9e9e', 0, 0.4, -0.45));
@@ -132,7 +144,7 @@ const Shop = {
   add: function (kind, id, x, z, sx, sz, ly) {
     const idx = this.items.length;
     const big = kind === 'vehicle' && (id === 'oldcar' || id === 'newcar');
-    const w = kind === 'furniture' ? 2.4 : big ? 4.6 : kind === 'vehicle' ? 1.4 : kind === 'counter' ? 4 : 2.5;
+    const w = kind === 'furniture' ? 2.4 : big ? 4.6 : kind === 'vehicle' ? 1.4 : kind === 'counter' ? 4 : kind === 'gear' ? 0.95 : 2.5;
     const d = kind === 'furniture' ? 2.4 : big ? 2.2 : kind === 'vehicle' ? 1.8 : 1.0;
     const h = new THREE.Mesh(new THREE.BoxGeometry(w, 2.2, d), new THREE.MeshBasicMaterial({ visible: false }));
     h.position.set(x, 1.1, z); h.userData.shopIdx = idx; this.scene.add(h); this.hits.push(h);

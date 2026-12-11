@@ -88,7 +88,9 @@ const Cutscene = {
     Game.fade(1, 0); setTimeout(() => Game.fade(0), 50);
     const C = this;
     const ev = this.events = [];
-    const at = function (t, fn) { ev.push({ t: t, fn: fn, done: false }); };
+    const at = function (t, fn) { ev.push({ t: t + 2.8, fn: fn, done: false }); }; // +2.8 с на заставку «Мама»
+    ev.push({ t: 0.1, fn: () => C.big('<div class="title">Мама</div>'), done: false });
+    ev.push({ t: 2.6, fn: () => C.big(''), done: false });
     at(0.8, () => C.sub('Поздний вечер. Малыш наконец-то уснул…', 'soft'));
     at(4.6, () => { C.sub(''); Sfx.door(); C.doorTarget = -1.6; C.shake = 0.4; });
     at(5.2, () => C.walk(C.dad, [[4.2, 1.7], [1.2, 0.6]], 1.5, () => { setPose(C.dad, 'stand'); }));
@@ -177,22 +179,22 @@ const Cutscene = {
       dad.userData.body.rotation.z = Math.sin(this.t * 2.1) * 0.09;
       const dadMoving = this.walkers.some(w => w.obj === dad);
       animPerson(dad, dadMoving, dt, 6);
-      if (!dadMoving && this.t > 6) faceTo(dad, this.mom.position.x, this.mom.position.z, Math.min(1, dt * 3));
+      if (!dadMoving && this.t > 8.8) faceTo(dad, this.mom.position.x, this.mom.position.z, Math.min(1, dt * 3));
       if (this.point) { dad.userData.armR.rotation.x = -1.5 + Math.sin(this.t * 14) * 0.15; dad.userData.armL.rotation.x = -0.4; }
-      else if (this.t > 6 && !dadMoving) { dad.userData.armR.rotation.x = -0.5 + Math.sin(this.t * 3) * 0.3; }
+      else if (this.t > 8.8 && !dadMoving) { dad.userData.armR.rotation.x = -0.5 + Math.sin(this.t * 3) * 0.3; }
       const momMoving = this.walkers.some(w => w.obj === this.mom);
       if (this.mom.userData.pose !== 'sit') animPerson(this.mom, momMoving, dt, 7);
       // камера
-      const k = Math.min(1, this.t / 22);
+      const k = Math.min(1, Math.max(0, this.t - 2.8) / 22);
       cam.position.set(6.5 - k * 1.5, 5.2 - k * 0.8, 7.5 - k * 1.5);
-      const lx = this.t < 19 ? -1.0 + k : 2.5, lz = -0.6;
+      const lx = this.t < 21.8 ? -1.0 + k : 2.5, lz = -0.6;
       cam.lookAt(lx, 1.0, lz);
       if (this.shake > 0) { this.shake -= dt; cam.position.x += (Math.random() - 0.5) * 0.12 * this.shake; cam.position.y += (Math.random() - 0.5) * 0.12 * this.shake; }
     } else {
       const mom = this.mom;
       const moving = this.walkers.some(w => w.obj === mom);
       animPerson(mom, moving, dt, 7);
-      const tt = this.t - 26;
+      const tt = this.t - 28.8;
       cam.position.set(mom.position.x + 7 - tt * 0.05, 3.5 + tt * 0.12, mom.position.z + 9 + tt * 0.08);
       this.camLook = this.camLook || new THREE.Vector3();
       cam.lookAt(mom.position.x, 1.0, mom.position.z - 1);

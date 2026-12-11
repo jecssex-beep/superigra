@@ -36,6 +36,12 @@ NavGrid.prototype.walkable = function (x, z) { return !this.blocked(this.ci(x), 
 NavGrid.prototype.hazard = function (x, z) { return this.haz[this.cj(z) * this.nx + this.ci(x)] === 1; };
 NavGrid.prototype.nearestFree = function (i, j) {
   if (!this.blocked(i, j)) return [i, j];
+  // сначала ищем свободную клетку не на проезжей части
+  for (let r = 1; r < 8; r++)
+    for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
+      if (Math.abs(di) !== r && Math.abs(dj) !== r) continue;
+      if (!this.blocked(i + di, j + dj) && !this.haz[(j + dj) * this.nx + i + di]) return [i + di, j + dj];
+    }
   for (let r = 1; r < 30; r++)
     for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
       if (Math.abs(di) !== r && Math.abs(dj) !== r) continue;

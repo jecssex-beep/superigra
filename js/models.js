@@ -257,8 +257,52 @@ function makePerson(o) {
 function makeMom() {
   return makePerson({ skin: '#f1c7a5', hair: '#5a3a22', hairStyle: 'long', shirt: '#c0646c', sleeve: '#b25a62', pants: '#e0b898', skirt: '#5f5476', shoes: '#3a2e2a', belt: '#4a3a5a' });
 }
-function makeKid() {
+// Ребёнок по возрасту: 0 — малыш, 1 — садик, 2 — школа, 3 — подросток
+function makeKid(age) {
+  age = age || 0;
+  if (age === 1) return makePerson({ skin: '#f6d2b5', hair: '#a8774a', hairStyle: 'messy', shirt: '#ef6c8a', pants: '#3f6fb0', shoes: '#c0392b', headSize: 0.255, scale: 0.62, cheeks: true });
+  if (age === 2) return makePerson({ skin: '#f6d2b5', hair: '#9a6a3e', hairStyle: 'short', shirt: '#4a90d9', pants: '#37474f', shoes: '#4e342e', headSize: 0.235, scale: 0.74, cheeks: true, bag: '#e65100' });
+  if (age === 3) return makePerson({ skin: '#f1c9aa', hair: '#8a5a32', hairStyle: 'messy', shirt: '#2e7d32', sleeve: '#1b5e20', pants: '#263238', shoes: '#eeeeee', headSize: 0.215, scale: 0.9 });
   return makePerson({ skin: '#f6d2b5', hair: '#a8774a', hairStyle: 'messy', shirt: '#f2c94c', pants: '#5b8bd6', shoes: '#c0392b', headSize: 0.27, scale: 0.52, cheeks: true });
+}
+// Злодей: тёмная толстовка с капюшоном
+function makeVillain() {
+  const p = makePerson({ skin: pick(['#e2b08f', '#c98e6b', '#f1c7a5']), hair: '#1a1a1a', hairStyle: 'cap', hat: '#1c1c1c', shirt: pick(['#262626', '#2b2d33', '#3a2f2f']), pants: '#1f2228', shoes: '#111', scale: rnd(1.0, 1.08) });
+  const hood = sph(0.27, '#262626', 0, 0.3, -0.08, 10, 8); hood.scale.set(1, 0.9, 1.05); p.userData.head.add(hood);
+  return p;
+}
+// Значок-смайлик над головой (спрайт)
+const EMOJI_MATS = {};
+function emojiMat(e) {
+  if (EMOJI_MATS[e]) return EMOJI_MATS[e];
+  const tex = canvasTex(96, 96, function (x) {
+    x.beginPath(); x.arc(48, 48, 44, 0, 7); x.fillStyle = 'rgba(255,255,255,0.85)'; x.fill();
+    x.font = '60px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(e, 48, 54);
+  });
+  return (EMOJI_MATS[e] = new THREE.SpriteMaterial({ map: tex, depthWrite: false, transparent: true }));
+}
+function addMoodSprite(p, e, size) {
+  const s = new THREE.Sprite(emojiMat(e));
+  const sc = p.userData.baseScale || 1;
+  const sz = (size || 0.55) / sc;
+  s.scale.set(sz, sz, sz);
+  s.position.set(0, 2.05 + 0.32 / sc, 0);
+  s.renderOrder = 5;
+  p.add(s); p.userData.mood = s; p.userData.moodE = e;
+  return s;
+}
+function setMood(p, e) { const s = p.userData.mood; if (!s || p.userData.moodE === e) return; s.material = emojiMat(e); p.userData.moodE = e; }
+// Будка с телефоном полиции
+function makePhoneBooth() {
+  const g = new THREE.Group();
+  g.add(box(1.2, 0.1, 1.2, '#9e9e9e', 0, 0.05, 0));
+  g.add(box(1.1, 2.3, 0.08, '#1e3a8a', 0, 1.2, -0.5));
+  g.add(box(0.08, 2.3, 1.0, '#1e3a8a', -0.52, 1.2, 0)); g.add(box(0.08, 2.3, 1.0, '#1e3a8a', 0.52, 1.2, 0));
+  g.add(box(1.2, 0.18, 1.2, '#1e3a8a', 0, 2.42, 0));
+  g.add(box(0.36, 0.5, 0.14, '#37474f', 0, 1.35, -0.42));
+  const lamp = mesh(new THREE.BoxGeometry(0.3, 0.16, 0.3), new THREE.MeshBasicMaterial({ color: 0x4fa3ff }), 0, 2.6, 0); lamp.castShadow = false; g.add(lamp);
+  const s = makeSign('☎ ПОЛИЦИЯ 102', 1.1, 0.3, '#ffffff', '#1e3a8a'); s.position.set(0, 2.15, 0.53); g.add(s);
+  return g;
 }
 function makeHusband() {
   const p = makePerson({ skin: '#e2b08f', hair: '#2a2420', hairStyle: 'short', shirt: '#c9c2a8', sleeve: '#e2b08f', pants: '#3d3d4a', shoes: '#1d1d1d', beard: '#3a302a' });
