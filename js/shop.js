@@ -117,21 +117,52 @@ const Shop = {
     const cs = makeSign('КАССА · РАБОТА', 3, 0.5, '#2e7d32', '#ffffff'); cs.position.set(-9, 2.5, 5.3); st.add(cs);
     st.add(box(0.03, 1.2, 0.03, '#555', -10.2, 3.1, 5.3)); st.add(box(0.03, 1.2, 0.03, '#555', -7.8, 3.1, 5.3));
     // ---------- Безопасность ----------
+    // подиум, как у мебели
+    st.add(box(3.8, 0.12, 2.0, '#cfd8dc', -3.5, 0.06, 5.5));
     const gt = new THREE.Group();
-    gt.add(box(3, 0.9, 1, '#455a64', 0, 0.45, 0)); gt.add(box(3.1, 0.06, 1.1, '#90a4ae', 0, 0.92, 0));
+    // тумба-витрина: тёмный корпус, светлая окантовка, стеклянная передняя панель с полками
+    gt.add(box(3, 0.9, 1, '#37474f', 0, 0.45, 0));
+    gt.add(box(3.1, 0.06, 1.1, '#cfd8dc', 0, 0.93, 0));
+    gt.add(box(3.1, 0.08, 1.1, '#263238', 0, 0.04, 0));
+    const gglass = mesh(new THREE.BoxGeometry(2.7, 0.6, 0.04), new THREE.MeshStandardMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.4, roughness: 0.05 }), 0, 0.5, 0.51); gglass.castShadow = false; gt.add(gglass);
+    gt.add(box(2.7, 0.03, 0.8, '#90a4ae', 0, 0.42, 0.05));
+    for (let i = 0; i < 3; i++) { gt.add(box(0.34, 0.16, 0.22, ['#ef6c00', '#455a64', '#c62828'][i], -1 + i, 0.55, 0.2)); gt.add(box(0.3, 0.12, 0.2, ['#fdd835', '#90a4ae', '#e53935'][i], -1 + i, 0.2, 0.2)); }
+    // задняя стенка с перфорацией и товаром на крючках
+    gt.add(box(3.1, 1.5, 0.08, '#eceff1', 0, 1.7, -0.5));
+    gt.add(box(3.1, 0.1, 0.1, '#455a64', 0, 2.45, -0.48));
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 9; c++) gt.add(box(0.035, 0.035, 0.02, '#b0bec5', -1.3 + c * 0.33, 1.15 + r * 0.32, -0.45));
+    for (let i = 0; i < 3; i++) {
+      const hx = -1 + i;
+      gt.add(box(0.03, 0.03, 0.2, '#757575', hx - 0.2, 1.95, -0.36)); gt.add(box(0.03, 0.03, 0.2, '#757575', hx + 0.2, 1.95, -0.36));
+      gt.add(box(0.26, 0.36, 0.05, ['#fff59d', '#ffcdd2', '#cfd8dc'][i], hx - 0.2, 1.72, -0.28));
+      gt.add(box(0.26, 0.36, 0.05, ['#fff59d', '#ffcdd2', '#cfd8dc'][i], hx + 0.2, 1.72, -0.28));
+    }
+    // ценники на краю прилавка
+    for (let i = 0; i < 3; i++) gt.add(box(0.36, 0.14, 0.02, '#fffde7', -1 + i, 0.86, 0.56));
     const fl = new THREE.Group(); const fb = cyl(0.07, 0.09, 0.4, '#fdd835', 8, 0, 0, 0); fb.rotation.z = Math.PI / 2; fl.add(fb); const fh = cyl(0.12, 0.09, 0.1, '#424242', 8, 0.24, 0, 0); fh.rotation.z = Math.PI / 2; fl.add(fh); fl.position.set(-1, 1.05, 0); gt.add(fl);
     gt.add(cyl(0.08, 0.08, 0.36, '#c62828', 8, 0, 1.13, 0)); gt.add(cyl(0.04, 0.05, 0.08, '#222', 6, 0, 1.35, 0));
     gt.add(box(0.26, 0.24, 0.12, '#b0bec5', 1, 1.07, 0)); const sh = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.025, 6, 12, Math.PI), mat('#9e9e9e')); sh.position.set(1, 1.19, 0); gt.add(sh);
     gt.position.set(-3.5, 0, 5.4); st.add(gt);
     R(-5.1, 4.8, -1.9, 6.0);
-    const gs = makeSign('БЕЗОПАСНОСТЬ', 2.6, 0.4, '#455a64', '#ffffff'); gs.position.set(-3.5, 1.7, 5.2); st.add(gs);
+    // подвесная вывеска, как над другими отделами (видна с обеих сторон)
+    const gs = makeSign('БЕЗОПАСНОСТЬ', 3, 0.5, '#455a64', '#ffffff'); gs.position.set(-3.5, 2.75, 5.0); st.add(gs);
+    const gsB = gs.clone(); gsB.rotation.y = Math.PI; gsB.position.z = 4.98; st.add(gsB);
+    st.add(box(0.03, 1.5, 0.03, '#555', -4.7, 3.7, 5.0)); st.add(box(0.03, 1.5, 0.03, '#555', -2.3, 3.7, 5.0));
     this.add('gear', 'flashlight', -4.5, 5.4, -4.5, 6.6, 1.7);
     this.add('gear', 'spray', -3.5, 5.4, -3.5, 6.6, 2.5);
     this.add('gear', 'lock', -2.5, 5.4, -2.5, 6.6, 3.3);
     // тележки, цветы
     for (let i = 0; i < 3; i++) {
-      const cart = new THREE.Group(); cart.add(box(0.7, 0.45, 0.9, '#b0bec5', 0, 0.65, 0)); cart.add(box(0.05, 0.8, 0.05, '#9e9e9e', 0, 0.4, -0.45));
-      cart.position.set(4 + i * 0.3, 0, 7.2); st.add(cart);
+      // тележка: решётчатая корзина, ручка, колёсики (стоят «паровозиком»)
+      const cart = new THREE.Group(), wire = '#b0bec5';
+      cart.add(box(0.62, 0.03, 0.85, wire, 0, 0.46, 0));
+      for (const sx of [-0.31, 0.31]) { cart.add(box(0.03, 0.4, 0.85, wire, sx, 0.66, 0)); for (let k = 0; k < 4; k++) cart.add(box(0.035, 0.035, 0.85, '#90a4ae', sx, 0.5 + k * 0.12, 0)); }
+      cart.add(box(0.62, 0.4, 0.03, wire, 0, 0.66, 0.42)); cart.add(box(0.62, 0.4, 0.03, wire, 0, 0.66, -0.42));
+      cart.add(box(0.66, 0.05, 0.05, '#2e7d32', 0, 0.88, 0.5)); cart.add(box(0.66, 0.06, 0.06, '#c62828', 0, 1.0, 0.56));
+      cart.add(box(0.04, 0.45, 0.04, '#9e9e9e', -0.28, 0.23, 0.36)); cart.add(box(0.04, 0.45, 0.04, '#9e9e9e', 0.28, 0.23, 0.36));
+      cart.add(box(0.04, 0.45, 0.04, '#9e9e9e', -0.28, 0.23, -0.36)); cart.add(box(0.04, 0.45, 0.04, '#9e9e9e', 0.28, 0.23, -0.36));
+      for (const w of [[-0.28, 0.36], [0.28, 0.36], [-0.28, -0.36], [0.28, -0.36]]) { const wh = cyl(0.06, 0.06, 0.04, '#212121', 10, w[0], 0.06, w[1]); wh.rotation.z = Math.PI / 2; cart.add(wh); }
+      cart.position.set(3.95 + i * 0.35, 0, 7.2); cart.rotation.y = -Math.PI / 2; st.add(cart);
     }
     R(3.5, 6.6, 5, 7.8);
     for (const p of [[-12.6, 8.4], [12.6, 8.4], [12.6, -8.6]]) { st.add(cyl(0.3, 0.25, 0.5, '#8d6e63', 8, p[0], 0.25, p[1])); st.add(ico(0.5, '#43a047', p[0], 0.9, p[1], 1)); R(p[0] - 0.4, p[1] - 0.4, p[0] + 0.4, p[1] + 0.4); }

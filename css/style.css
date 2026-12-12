@@ -89,6 +89,10 @@ button.wide { display: block; width: 100%; margin-top: 12px; }
 #vignette { position: fixed; inset: 0; pointer-events: none; z-index: 9; opacity: 0; transition: opacity 1s; }
 #vignette::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(120,0,0,0) 45%, rgba(170,0,0,.75) 100%); animation: pulse 1.6s infinite; }
 
+#ped-btn { position: absolute; left: 50%; bottom: 100px; transform: translateX(-50%); display: flex; white-space: nowrap; align-items: center; gap: 8px; padding: 10px 20px; font-size: 16px; font-weight: 800; color: #3a2a00; background: linear-gradient(#ffe066, #f5b700); border: 2px solid #fff3; border-radius: 999px; box-shadow: 0 6px 22px rgba(245,183,0,.55); animation: pedPulse 1s ease-in-out infinite; z-index: 3; }
+#ped-btn i { font-style: normal; font-size: 22px; }
+#ped-btn.pressed { animation: none; background: linear-gradient(#b9f6ca, #4caf50); color: #0b3d12; box-shadow: 0 6px 22px rgba(76,175,80,.5); }
+@keyframes pedPulse { 50% { transform: translateX(-50%) scale(1.07); } }
 #courier { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); padding: 8px 14px; display: flex; align-items: center; gap: 10px; font-weight: 700; animation: slideDown .4s cubic-bezier(.2,1.4,.4,1); }
 #courier .bar { width: 120px; flex: none; }
 #courier .bar i { background: linear-gradient(90deg, #ffb347, #ff8c1a); }
@@ -228,6 +232,7 @@ button.wide { display: block; width: 100%; margin-top: 12px; }
   #hud-buttons button i { font-size: 16px; line-height: 1.05; }
   #alert { top: auto; bottom: 52px; font-size: 12px; padding: 5px 12px; max-width: 70vw; }
   #courier { top: auto; bottom: 52px; font-size: 12px; padding: 5px 10px; }
+  #ped-btn { bottom: 92px; font-size: 14px; padding: 9px 16px; }
   #courier .bar { width: 70px; }
   #panel { left: auto; right: 6px; bottom: 50px; top: auto; width: min(360px, calc(100vw - 12px)); max-height: calc(100vh - 70px); padding: 10px 12px; font-size: 12px; }
   #panel h3 { font-size: 16px; }

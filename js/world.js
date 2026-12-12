@@ -72,6 +72,14 @@ const World = {
     this.findDarkSpots();
   },
 
+  // Перед входом в каждое здание — свободная полоса до тротуара (без кустов, скамеек, машин)
+  nearDoor: function (x1, z1, x2, z2) {
+    for (const id in this.LOCS) {
+      const L = this.LOCS[id], d = { x: L.x, z: L.z + L.d / 2 + 1.4 };
+      if (x2 > d.x - 2.6 && x1 < d.x + 2.6 && z2 > d.z - 1.6 && z1 < d.z + 6.5) return true;
+    }
+    return false;
+  },
   addRect: function (x1, z1, x2, z2, list) { (list || this.staticRects).push([Math.min(x1, x2), Math.min(z1, z2), Math.max(x1, x2), Math.max(z1, z2)]); },
   add: function (o, x, z, ry) { if (x !== undefined) o.position.set(x, o.position.y, z); if (ry) o.rotation.y = ry; this.static.add(o); return o; },
   hitBox: function (id, x, y, z, w, h, d) {
@@ -108,6 +116,8 @@ const World = {
     for (let x = -66; x <= 74; x += 14) { if (Math.abs(x - 22) > 6) { lp.push([x, -19.0, Math.PI / 2]); lp.push([x + 7, -9.0, -Math.PI / 2]); } }
     for (let z = -60; z <= 60; z += 14) { if (Math.abs(z + 14) > 7) { lp.push([27, z, Math.PI]); lp.push([17, z + 7, 0]); } }
     lp.push([-7, 7, -Math.PI / 2]); lp.push([7.5, 7, Math.PI / 2]);
+    // фонарь не загораживает вход: сдвигаем вдоль тротуара в ближайшую свободную сторону (с запасом)
+    for (const p of lp) { const bad = x => this.nearDoor(x - 1, p[1] - 0.3, x + 1, p[1] + 0.3); if (!bad(p[0])) continue; for (let k = 0.5; k <= 8; k += 0.5) { if (!bad(p[0] - k)) { p[0] -= k; break; } if (!bad(p[0] + k)) { p[0] += k; break; } } }
     for (const p of lp) {
       const l = makeLamp(); l.rotation.y = p[2]; this.add(l, p[0], p[1]);
       this.addRect(p[0] - 0.3, p[1] - 0.3, p[0] + 0.3, p[1] + 0.3);
@@ -285,16 +295,17 @@ const World = {
     }
     // Припаркованные машины
     const parked = [[-28, -22.8, 0, '#1e88e5'], [-16, -22.8, 0, '#eeeeee'], [54, -24.2, 0, '#424242'], [66, -24.2, 0, '#c62828'], [44, 9.6, 0, '#43a047']];
-    for (const p of parked) { const c = makeCar(p[3], pick(['sedan', 'old', 'sport'])); this.add(c, p[0], p[1], p[2]); this.addRect(p[0] - 2.3, p[1] - 1.1, p[0] + 2.3, p[1] + 1.1); }
+    for (const p of parked) { if (this.nearDoor(p[0] - 2.3, p[1] - 1.1, p[0] + 2.3, p[1] + 1.1)) continue; const c = makeCar(p[3], pick(['sedan', 'old', 'sport'])); this.add(c, p[0], p[1], p[2]); this.addRect(p[0] - 2.3, p[1] - 1.1, p[0] + 2.3, p[1] + 1.1); }
     // Скамейки, урны, кусты, клумбы вдоль тротуаров
     for (let x = -60; x <= 70; x += 22) {
       if (Math.abs(x - 22) < 8 || Math.abs(x - 4) < 4 || Math.abs(x + 26) < 4) continue;
-      this.add(makeBench(), x + 3, -8.0, Math.PI); this.addRect(x + 2, -8.6, x + 4, -7.4);
-      this.add(makeTrashBin(), x + 5, -8.2); this.addRect(x + 4.7, -8.5, x + 5.3, -7.9);
+      if (!this.nearDoor(x + 2, -8.6, x + 4, -7.4)) { this.add(makeBench(), x + 3, -8.0, Math.PI); this.addRect(x + 2, -8.6, x + 4, -7.4); }
+      if (!this.nearDoor(x + 4.7, -8.5, x + 5.3, -7.9)) { this.add(makeTrashBin(), x + 5, -8.2); this.addRect(x + 4.7, -8.5, x + 5.3, -7.9); }
     }
     for (let x = -68; x <= 74; x += 9) {
       if (Math.abs(x - 22) < 9) continue;
       if (x > -11 && x < 11) continue;
+      if (this.nearDoor(x - 0.7, -20.8, x + 0.7, -19.6)) continue;
       this.add(makeBush(rnd(0.7, 1.0)), x, -20.2); this.addRect(x - 0.7, -20.8, x + 0.7, -19.6);
     }
     this.add(makeFlowerBed(3, 1.2), -12.5, -21.2); this.addRect(-14, -21.9, -11, -20.5);

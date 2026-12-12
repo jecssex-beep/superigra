@@ -6,7 +6,9 @@
 
 function Signal(kind, offset) { this.kind = kind; this.t = offset || 0; }
 Signal.prototype.cycle = function () { return this.kind === 'inter' ? 34 : 28; };
-Signal.prototype.update = function (dt) { this.t = (this.t + dt) % this.cycle(); };
+Signal.prototype.update = function (dt) { this.t = (this.t + dt) % this.cycle();
+  if (this.pending && this.ped(this.pending) === 'stop') { const r = this.pending; this.pending = null; this.request(r); }
+};
 // Состояние для машин на дороге road
 Signal.prototype.car = function (road) {
   const t = this.t;
@@ -25,6 +27,22 @@ Signal.prototype.ped = function (road) {
   if (t >= a && t < b - 3) return 'walk';
   if (t >= b - 3 && t < b) return 'flash';
   return 'stop';
+};
+
+// Начало «зелёного» для пешеходов, переходящих дорогу road
+Signal.prototype.walkStart = function (road) { return this.kind === 'inter' ? (road === 'A' ? 18 : 1.5) : 19; };
+Signal.prototype.flashLeft = function (road) { const b = this.kind === 'inter' ? (road === 'A' ? 32.5 : 14.5) : 28; return Math.max(0, b - this.t); };
+// Пешеходная кнопка: машинам — сразу жёлтый, через 4–5 секунд пешеходам — зелёный.
+// Возвращает, через сколько секунд загорится зелёный (0 — уже горит).
+Signal.prototype.request = function (road) {
+  const st = this.ped(road);
+  if (st === 'walk') return 0;
+  const C = this.cycle(), a = this.walkStart(road), lead = this.kind === 'inter' ? 5 : 4; // время машинам проехать на жёлтый
+  const wait = (a - this.t + C) % C;
+  if (st === 'flash') { this.pending = road; return this.flashLeft(road) + lead; } // досветит — и сразу кнопка
+  if (wait <= lead) return wait;                     // зелёный и так вот-вот
+  this.t = (a - lead + C) % C;                        // в этот момент у машин всегда жёлтый
+  return lead;
 };
 
 const Traffic = {
@@ -128,7 +146,10 @@ const Traffic = {
     const g = new THREE.Group();
     g.add(cyl(0.07, 0.09, 3.4, '#37474f', 8, 0, 1.7, 0));
     if (carMats) { const h = this.makeHead(carMats); h.position.set(0, 3.0, 0); h.rotation.y = carFace; g.add(h); }
-    if (pedMats) { const h = this.makeHead(pedMats, true); h.position.set(0, 2.0, 0); h.rotation.y = pedFace; g.add(h); }
+    if (pedMats) { const h = this.makeHead(pedMats, true); h.position.set(0, 2.0, 0); h.rotation.y = pedFace; g.add(h);
+      // пешеходная кнопка на столбе
+      const pb = new THREE.Group(); pb.add(box(0.2, 0.28, 0.1, '#f9a825', 0, 0, 0)); pb.add(cyl(0.055, 0.055, 0.05, '#e53935', 10, 0, 0.02, 0.06)); pb.children[1].rotation.x = Math.PI / 2;
+      pb.position.set(Math.sin(pedFace) * 0.12, 1.15, Math.cos(pedFace) * 0.12); pb.rotation.y = pedFace; g.add(pb); }
     g.position.set(x, 0, z);
     this.scene.add(g);
   },

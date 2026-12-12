@@ -7,7 +7,7 @@ const SAVE_KEY = 'superigra_save_v2';
 const OLD_SAVE_KEY = 'superigra_save_v1';
 const CP_KEY = SAVE_KEY + '_cp';
 const TIME_SPEED = 4 / 60;              // игровых часов за 1 реальную секунду (4 игровые минуты)
-const WALK_SPEED = 4.4;
+const WALK_SPEED = 6.2;
 const BUS_FARE = 5;
 const SEASONS = ['Осень', 'Зима', 'Весна', 'Лето'];
 const SEASON_LEN = 5;                   // дней в сезоне
@@ -46,9 +46,9 @@ const FURNITURE = {
 };
 
 const VEHICLES = {
-  scooter: { name: 'Самокат', icon: '🛴', price: 120, speed: 6.5, upkeep: 0, desc: 'Дёшево и быстрее, чем пешком.' },
-  bike: { name: 'Велосипед', icon: '🚲', price: 320, speed: 8.5, upkeep: 0, desc: 'С детским креслом сзади.' },
-  moped: { name: 'Мопед', icon: '🛵', price: 900, speed: 12, upkeep: 3, desc: 'Быстрый, но нужен бензин.' },
+  scooter: { name: 'Самокат', icon: '🛴', price: 120, speed: 8, upkeep: 0, desc: 'Дёшево и быстрее, чем пешком.' },
+  bike: { name: 'Велосипед', icon: '🚲', price: 320, speed: 10, upkeep: 0, desc: 'С детским креслом сзади.' },
+  moped: { name: 'Мопед', icon: '🛵', price: 900, speed: 13, upkeep: 3, desc: 'Быстрый, но нужен бензин.' },
   oldcar: { name: 'Старая машина', icon: '🚗', price: 2400, speed: 15, upkeep: 8, desc: 'Ржавая, но едет. Часто ломается.' },
   newcar: { name: 'Новая машина', icon: '🚙', price: 5500, speed: 19, upkeep: 6, desc: 'Быстрая, надёжная и экономичная.' }
 };
@@ -67,8 +67,8 @@ const KID_AGES = [
 ];
 function kidAgeFor(day) { let a = 0; for (let i = 0; i < KID_AGES.length; i++) if (day >= KID_AGES[i].from) a = i; return a; }
 const EDU = {
-  kindergarten: { age: 1, name: 'детский сад', where: 'в садике', open: 7, dropEnd: 10, pickFrom: 15, close: 19 },
-  school: { age: 2, name: 'школу', where: 'в школе', open: 7, dropEnd: 9, pickFrom: 13, close: 16 }
+  kindergarten: { age: 1, name: 'детский сад', where: 'в садике', open: 7, dropEnd: 11, pickFrom: 15, close: 19 },
+  school: { age: 2, name: 'школу', where: 'в школе', open: 7, dropEnd: 10, pickFrom: 13, close: 16 }
 };
 function isWorkday(day) { return day % 7 !== 0; }
 
@@ -83,8 +83,8 @@ const JOBS = {
   warehouse: { name: 'Работа на складе', loc: 'warehouse', game: 'warehouse', pay: 55, hours: 3, energy: 15, open: [6, 18], minExp: 12, minStage: 2, desc: 'Сортировать коробки на конвейере.' },
   florist: { name: 'Флористка', loc: 'florist', game: 'florist', pay: 60, hours: 3, energy: 10, open: [9, 19], minExp: 16, minStage: 2, desc: 'Собирать букеты по заказам.' },
   waitress: { name: 'Официантка', loc: 'cafe', game: 'waitress', pay: 70, hours: 3, energy: 13, open: [10, 22], minExp: 20, minStage: 3, desc: 'Разносить заказы гостям кафе.' },
-  cashier: { name: 'Продавщица', loc: 'shop', game: 'cashier', pay: 75, hours: 3, energy: 12, open: [8, 21], minExp: 25, minStage: 3, desc: 'Работать на кассе и считать сдачу.' },
-  seamstress: { name: 'Швея', loc: 'atelier', game: 'seamstress', pay: 85, hours: 3, energy: 10, open: [9, 19], minExp: 30, minStage: 3, desc: 'Шить одежду по выкройкам.' },
+  cashier: { name: 'Продавщица', loc: 'shop', game: 'cashier', pay: 95, hours: 3, energy: 12, open: [8, 21], minExp: 25, minStage: 3, desc: 'Работать на кассе и считать сдачу.' },
+  seamstress: { name: 'Швея', loc: 'atelier', game: 'seamstress', pay: 98, hours: 3, energy: 10, open: [9, 19], minExp: 30, minStage: 3, desc: 'Шить одежду по выкройкам.' },
   office: { name: 'Уборщица в офисе', loc: 'office', game: 'office', pay: 100, hours: 3, energy: 14, open: [16, 24], minExp: 36, minStage: 4, desc: 'Вечерняя уборка в бизнес-центре.' },
   cook: { name: 'Помощница повара', loc: 'restaurant', game: 'cook', pay: 150, hours: 4, energy: 16, open: [10, 22], minExp: 45, minStage: 5, desc: 'Работа на кухне ресторана. Лучшая зарплата!' }
 };
@@ -226,6 +226,7 @@ const Game = {
       setTimeout(() => this.toast('Ночь. Денег почти нет. Нужно где-то переночевать…'), 1200);
       setTimeout(() => this.toast('Нажмите на участок (🏠) и выберите «Спать».'), 4500);
     }
+    setTimeout(() => this.showBusTip(), fresh ? 7000 : 1500);
     this.updateHUD(true);
     this.save();
     if (fresh || !localStorage.getItem(CP_KEY)) this.saveCheckpoint();
@@ -467,7 +468,7 @@ const Game = {
 
   momSpeed: function () {
     if (S.riding && this.vehId) return VEHICLES[this.vehId].speed;
-    return (S.energy < 15 ? 2.6 : WALK_SPEED) * (S.momHunger <= 0 ? 0.8 : 1);
+    return (S.energy < 15 ? 3.8 : WALK_SPEED) * (S.momHunger <= 0 ? 0.8 : 1);
   },
 
   updateGame: function (dt) {
@@ -478,6 +479,7 @@ const Game = {
       if (S.energy <= 0 && !this.busy) this.faint();
       Crime.update(dt, this);
       if (this.dead) return;
+      this.eduReminders();
     }
     this.flash.intensity = S.gear.flashlight && this.mode === 'game' && World.daylight(S.time) < 0.5 ? 1.4 : 0;
     const inShop = this.mode === 'shop';
@@ -491,9 +493,9 @@ const Game = {
       const step = this.momSpeed() * dt;
       const nx = d <= step ? p.x : mom.position.x + dx / d * step, nz = d <= step ? p.z : mom.position.z + dz / d * step;
       if (!inShop && !Traffic.mayStep(mom.position.x, mom.position.z, nx, nz)) {
-        this.waiting = true;
+        this.waiting = true; this.waitCross = Traffic.crosswalkAt(nx, nz);
         faceTo(mom, p.x, p.z, Math.min(1, dt * 6));
-        if (!this.waitToastT || performance.now() - this.waitToastT > 15000) { this.waitToastT = performance.now(); this.toast('🚦 Ждём зелёный свет для пешеходов…'); }
+        if (!this.pedWait && (!this.waitToastT || performance.now() - this.waitToastT > 15000)) { this.waitToastT = performance.now(); this.toast('🚦 Красный. Нажмите 🔘 кнопку светофора — зелёный загорится через пару секунд.'); }
       } else {
         mom.position.x = nx; mom.position.z = nz;
         if (d <= step) path.shift(); else faceTo(mom, p.x, p.z, Math.min(1, dt * 12));
@@ -501,6 +503,7 @@ const Game = {
       }
       if (!path.length) this.onPathEnd();
     }
+    this.updatePedButton();
     if (!S.riding || !this.vehId) animPerson(mom, moving, dt, 9 * Math.min(1.4, this.momSpeed() / WALK_SPEED));
     else animPerson(mom, false, dt);
     if (!inShop) mom.position.y = World.groundY(mom.position.x, mom.position.z);
@@ -687,6 +690,69 @@ const Game = {
       this.toast((age === 1 ? 'Воспитательница' : 'Учительница') + ' сама привела ребёнка домой — его забыли забрать 😢', 'bad');
     }
   },
+  // Подсказка про автобусы — показывается один раз в начале игры
+  fillBusTip: function (add) {
+    const p = document.getElementById('panel');
+    add('<h3>🚌 Автобусы экономят время</h3>');
+    add('Город большой, пешком далеко. На остановках 🚌 ходит автобус: доедете за несколько минут и без светофоров.');
+    add('Как ехать', 'section');
+    add('1. Нажмите на остановку 🚌 (у неё жёлтая подпись).<br>2. Мама сама дойдёт до неё.<br>3. Выберите, куда ехать, и нажмите «Поехать».', 'note');
+    add('Проезд ' + BUS_FARE + ' 💰, ребёнок едет бесплатно.', 'note');
+    add('Остановки', 'section');
+    add(World.STOPS.map(s => '🚌 «' + s.name + '»').join('<br>'), 'note');
+    add('Ближайшая — «Участок №7», прямо у вашего участка. Удобно ездить в школу, садик и на работу.', 'note');
+    const b = document.createElement('button'); b.className = 'primary wide'; b.textContent = 'Понятно';
+    b.onclick = () => { Sfx.click(); this.closePanel(); };
+    p.appendChild(b);
+  },
+  showBusTip: function () {
+    if (S.tips && S.tips.bus) return;
+    if (this.selfTesting || location.hash || this.mode !== 'game' || this.dead || MG.active) return;
+    if (this.panelLoc) { setTimeout(() => this.showBusTip(), 3000); return; }
+    S.tips = Object.assign({}, S.tips, { bus: true }); this.save();
+    this.openPanel('tipbus');
+  },
+  // Пешеходная кнопка: видна, пока мама ждёт у «зебры» на красный
+  updatePedButton: function () {
+    const el = document.getElementById('ped-btn');
+    const show = this.waiting && this.waitCross && this.mode === 'game';
+    if (!show) this.pedWait = null;
+    el.classList.toggle('hidden', !show);
+    el.classList.toggle('pressed', !!this.pedWait);
+  },
+  pressPedButton: function () {
+    const c = this.waitCross;
+    if (!this.waiting || !c) return;
+    const sec = c.sig.request(c.road);
+    this.pedWait = c;
+    Sfx.tone(1200, 0.06, 'square', 0.03); setTimeout(() => Sfx.tone(1200, 0.06, 'square', 0.03), 120);
+    this.toast(sec > 0 ? '🔘 Кнопка нажата. Зелёный через ' + Math.max(1, Math.round(sec)) + ' сек.' : '🟢 Зелёный — можно идти!', 'good');
+    this.updatePedButton();
+  },
+  // Сколько игровых минут идти пешком до точки (по сетке, с запасом на светофоры)
+  tripMinutes: function (to) {
+    const m = this.mom.position, p = World.nav.findPath(m.x, m.z, to.x, to.z);
+    let len = 0, x = m.x, z = m.z;
+    for (const q of p) { len += Math.hypot(q.x - x, q.z - z); x = q.x; z = q.z; }
+    const min = len / WALK_SPEED * TIME_SPEED * 60 + 10;
+    return Math.max(5, Math.round(min / 5) * 5);
+  },
+  // Заранее напоминаем отвести ребёнка в садик/школу: утром, за 1,5 часа и за 45 минут
+  eduReminders: function () {
+    const age = S.kidAge, E = age === 1 ? EDU.kindergarten : age === 2 ? EDU.school : null;
+    if (!E || this.selfTesting || !isWorkday(S.day) || S.daily.checked || S.kidAt === 'edu') return;
+    const left = E.dropEnd - S.time;
+    if (S.time < 6 || left <= 0) return;
+    const lvl = left <= 0.75 ? 3 : left <= 1.5 ? 2 : 1;
+    if (lvl <= (S.daily.eduRem || 0)) return;
+    S.daily.eduRem = lvl;
+    const place = age === 1 ? '🧸 детский сад' : '🏫 школу', till = E.dropEnd + ':00';
+    const trip = this.tripMinutes(World.locs[age === 1 ? 'kindergarten' : 'school'].door);
+    const kidHome = !S.kidFollow ? ' Сначала зайдите за ребёнком домой 🏠.' : '';
+    if (lvl === 1) { this.toast('☀️ Сегодня ' + (age === 1 ? 'садик' : 'школа') + '! Отведите ребёнка в ' + place + ' до ' + till + '. Пешком отсюда ≈ ' + trip + ' мин.' + kidHome, 'good'); Sfx.chime(); }
+    else if (lvl === 2) { this.toast('⏰ До ' + till + ' осталось полтора часа — пора выходить в ' + place + ' (пешком ≈ ' + trip + ' мин).' + kidHome); Sfx.alarm(); }
+    else { this.toast('⚠ Осталось 45 минут! Скорее ведите ребёнка в ' + place + '. Быстрее всего — на автобусе 🚌.' + kidHome, 'bad'); Sfx.alarm(); }
+  },
   kidNear: function () { if (S.kidAt) return false; return this.mode === 'shop' ? S.kidFollow : Math.hypot(this.kid.position.x - this.mom.position.x, this.kid.position.z - this.mom.position.z) < 5; },
   kidHomeSpot: function () {
     if (S.stage === 0) return { x: 0.9, z: 0.9 };
@@ -869,7 +935,7 @@ const Game = {
     const age = kidAgeFor(S.day);
     if (age !== S.kidAge) {
       S.kidAge = age; this.setKidModel(age);
-      const msg = ['', 'Малыш подрос! Теперь по будням его нужно водить в 🧸 детский сад (привести 7:00–10:00, забрать 15:00–19:00).', 'Ребёнок пошёл в школу! Отводите его в 🏫 Школу № 1 (привести 7:00–9:00, забрать 13:00–16:00).', 'Ребёнок стал подростком! В школу ходит сам и может помогать маме: подработка и уборка дома (🏠).'][age];
+      const msg = ['', 'Малыш подрос! Теперь по будням его нужно водить в 🧸 детский сад (привести ' + EDU.kindergarten.open + ':00–' + EDU.kindergarten.dropEnd + ':00, забрать ' + EDU.kindergarten.pickFrom + ':00–' + EDU.kindergarten.close + ':00).', 'Ребёнок пошёл в школу! Отводите его в 🏫 Школу № 1 (привести ' + EDU.school.open + ':00–' + EDU.school.dropEnd + ':00, забрать ' + EDU.school.pickFrom + ':00–' + EDU.school.close + ':00).', 'Ребёнок стал подростком! В школу ходит сам и может помогать маме: подработка и уборка дома (🏠).'][age];
       setTimeout(() => this.toast('🎂 ' + msg, 'good'), 1500);
     }
     const b = BILLS[S.stage];
@@ -923,6 +989,7 @@ const Game = {
       const gained = Math.round(S.energy - e0);
       let msg = (night ? 'Доброе утро! День ' + S.day + '.' : 'Мама немного вздремнула.') + ' Энергия +' + gained + '.';
       if (S.stage === 0) msg += ' Спать на голой земле холодно…';
+      if (night && S.day <= 3) msg += ' Далеко идти? Садитесь на автобус 🚌 — остановка прямо у участка.';
       this.toast(msg, 'good');
       this.warn = {};
       this.updateHUD(true);
@@ -1173,7 +1240,7 @@ const Game = {
 
   /* ---------------- Магазин изнутри ---------------- */
   enterShop: function () {
-    this.busy = true; this.fade(1); Sfx.door();
+    this.busy = true; this.fade(1); Sfx.chime();
     setTimeout(() => {
       this.mode = 'shop';
       this.worldCamDist = this.cam.dist; this.worldYaw = this.cam.yaw;
@@ -1206,7 +1273,7 @@ const Game = {
       this.busy = false; this.fade(0);
     };
     if (instant) { go(); return; }
-    this.busy = true; this.fade(1); Sfx.door();
+    this.busy = true; this.fade(1); Sfx.chime();
     setTimeout(go, 500);
   },
   goToItem: function (it) {
@@ -1349,6 +1416,7 @@ const Game = {
     on('hb-play', () => this.play());
     on('hb-kid', () => this.toggleKid());
     on('hb-ride', () => this.toggleRide());
+    on('ped-btn', () => this.pressPedButton());
     on('hb-home', () => { if (this.mode === 'shop') this.exitShop(); else this.goToLoc('home'); });
     on('hb-fin', () => { if (this.panelLoc === 'fin') this.closePanel(); else this.openPanel('fin'); });
     on('hb-cut', () => this.toggleCut());
@@ -1539,7 +1607,7 @@ const Game = {
   },
   openPanel: function (id) {
     const L = World.locs[id];
-    if (!L && id !== 'fin' && id !== 'daysum' && id !== 'npc') return;
+    if (!L && id !== 'fin' && id !== 'daysum' && id !== 'npc' && id !== 'tipbus') return;
     this.panelLoc = id; this.paused = true;
     const p = document.getElementById('panel');
     p.innerHTML = ''; p.classList.remove('hidden');
@@ -1554,6 +1622,7 @@ const Game = {
 
     if (id === 'fin' || id === 'daysum') { this.fillFinance(id, add, row); return; }
     if (id === 'npc') { this.fillNPC(add, row); return; }
+    if (id === 'tipbus') { this.fillBusTip(add); return; }
 
     add('<h3>' + L.icon + ' ' + (id === 'home' ? (S.stage ? HOUSES[S.stage].name : 'Пустой участок') : L.name) + '</h3>');
     add('💰 ' + S.money + ' · ' + fmtTime(S.time), 'note');
@@ -1999,7 +2068,7 @@ Game.selfTest = function () {
     ok('в садике кормят', S.kidHunger > 40, S.kidHunger.toFixed(0));
     S.time = 15.5; this.pickupKid('kindergarten');
     ok('забрать из садика', S.kidAt === null && S.kidFollow && this.kid.visible);
-    S.day = 9; S.daily = {}; S.time = 9.9; const m0 = S.edu.missed; this.advanceSteps(0.3, 'awake');
+    S.day = 9; S.daily = {}; S.time = EDU.kindergarten.dropEnd - 0.1; const m0 = S.edu.missed; this.advanceSteps(0.3, 'awake');
     ok('пропуск садика замечен', S.edu.missed === m0 + 1);
     S.day = 10; S.daily = {}; S.time = 8; S.kidHunger = 90; this.dropKid('kindergarten'); this.advanceSteps(11.5, 'awake');
     ok('забыли забрать — привели домой', S.kidAt === null && !S.kidFollow);
@@ -2063,6 +2132,70 @@ Game.selfTest = function () {
     MG.canvas.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 5, pointerType: 'touch', clientX: r.left + 300 * r.width / 720, clientY: r.top + 200 * r.height / 440, bubbles: true }));
     ok('мини-игра: тап пальцем', MG.game.cleaned === 1, 'холст ' + Math.round(r.width) + '×' + Math.round(r.height));
     MG.active = false; MG.state = 'idle'; MG.el.classList.add('hidden');
+  });
+  step('обновление по отзывам')(() => {
+    this.closePanel(); this.busy = false; this.dead = false; this.mode = 'game'; S.riding = false; this.applyRide();
+    // пешеходная кнопка
+    this.mom.position.set(4, 0, -10.0); this.kid.position.set(4.6, 0, -9.6); this.trail = [];
+    Traffic.sig.a1.t = 2; this.mom.userData.path = [{ x: 4, z: -18 }];
+    for (let i = 0; i < 6; i++) { feed(); this.frame(0.05); }
+    const btn = document.getElementById('ped-btn');
+    ok('кнопка светофора появилась на красный', this.waiting && !btn.classList.contains('hidden'));
+    btn.click();
+    let n = 0; while (this.waiting && n < 400) { feed(); this.frame(0.05); n++; }
+    ok('после кнопки зелёный через пару секунд', !this.waiting && n * 0.05 <= 5.2, (n * 0.05).toFixed(1) + ' сек');
+    runUntil(() => !this.mom.userData.path.length || this.dead, 600);
+    ok('перешла по кнопке безопасно', !this.dead && this.mom.position.z < -17);
+    ok('кнопка спрятана после перехода', btn.classList.contains('hidden'));
+    // входы в здания свободны
+    const blocked = [];
+    for (const id in World.LOCS) {
+      const L = World.LOCS[id], d = World.locs[id].door;
+      const hits = World.staticRects.filter(r => r[0] < d.x + 2 && r[2] > d.x - 2 && r[1] < d.z + 4 && r[3] > L.z + L.d / 2 + 0.41);
+      let plen = 0, px = d.x, pz = d.z + 4; for (const q of World.nav.findPath(d.x, d.z + 4, d.x, d.z)) { plen += Math.hypot(q.x - px, q.z - pz); px = q.x; pz = q.z; }
+      const straight = plen < 4 * 1.1;
+      if (hits.length || !straight) blocked.push(id);
+    }
+    ok('входы во все здания свободны', blocked.length === 0, blocked.join(', '));
+    const detour = [];
+    for (const id in World.LOCS) {
+      const d = World.locs[id].door;
+      for (const a of [-30, 0, 30]) {
+        const sx = d.x + Math.sin(a * Math.PI / 180) * 6, sz = d.z + Math.cos(a * Math.PI / 180) * 6;
+        if (!World.nav.walkable(sx, sz) || World.nav.hazard(sx, sz)) continue;
+        let len = 0, x = sx, z = sz; for (const q of World.nav.findPath(sx, sz, d.x, d.z)) { len += Math.hypot(q.x - x, q.z - z); x = q.x; z = q.z; }
+        if (len > 6 * 1.12) detour.push(id + ' ' + a + '° ×' + (len / 6).toFixed(2));
+      }
+    }
+    ok('к дверям идёт напрямую, без обхода', detour.length === 0, detour.join(', '));
+    // ходьба
+    ok('ходьба быстрее', WALK_SPEED >= 6 && VEHICLES.scooter.speed > WALK_SPEED, 'пешком ' + WALK_SPEED);
+    // напоминания о школе
+    const sv = { day: S.day, age: S.kidAge, time: S.time, at: S.kidAt, fol: S.kidFollow, daily: S.daily };
+    S.day = 2; S.kidAge = 2; S.kidAt = null; S.kidFollow = true; S.daily = {}; S.time = 6.5;
+    let said = ''; const toast0 = this.toast; this.toast = t => { said = t; };
+    this.selfTesting = false; this.eduReminders(); const t1 = said;
+    S.time = EDU.school.dropEnd - 1.4; this.eduReminders(); const t2 = said;
+    S.time = EDU.school.dropEnd - 0.7; this.eduReminders(); const t3 = said; this.selfTesting = true; this.toast = toast0;
+    ok('школа до 10:00 и напоминания заранее', EDU.school.dropEnd >= 10 && t1.indexOf('Сегодня школа') >= 0 && t2.indexOf('полтора часа') >= 0 && t3.indexOf('45 минут') >= 0, 'уровень ' + S.daily.eduRem);
+    Object.assign(S, { day: sv.day, kidAge: sv.age, time: sv.time, kidAt: sv.at, kidFollow: sv.fol, daily: sv.daily });
+    // подсказка про автобусы
+    this.openPanel('tipbus');
+    ok('подсказка про автобусы', this.panelLoc === 'tipbus' && document.getElementById('panel').textContent.indexOf('Участок №7') >= 0);
+    this.closePanel();
+    // касса: легко пройти на 100%
+    MG.start('cashier', { title: 'к', payFor: sc => this.payFor(JOBS.cashier, sc) }, () => { }); MG.begin();
+    const coins = [50, 20, 10, 5, 2, 1], idx = [1, 2, 5, 10, 20, 50];
+    let guard = 0;
+    while (MG.state === 'play' && guard++ < 200) {
+      let left = MG.game.need() - MG.game.given;
+      for (const c of coins) while (left >= c) { MG.game.down(30 + idx.indexOf(c) * 112 + 50, 377); left -= c; }
+      MG.update(0.4);
+    }
+    ok('касса: 5 покупателей за минуту, 100%', MG.game.done === 5 && MG.game.score() === 1 && MG.state === 'result', MG.resultText);
+    ok('касса платит больше', JOBS.cashier.pay >= 90, 'макс ' + this.payFor(JOBS.cashier, 1) + ' 💰');
+    MG.active = false; MG.state = 'idle'; MG.el.classList.add('hidden');
+    ok('тихий колокольчик', typeof Sfx.chime === 'function');
   });
   step('сохранение')(() => {
     S.money = 777; this.save();

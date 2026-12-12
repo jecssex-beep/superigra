@@ -463,33 +463,39 @@ const GAMES = {
   /* ---------- Продавщица: сдача ---------- */
   cashier: {
     title: 'Продавщица',
-    desc: 'Посчитайте сдачу покупателям — быстро и без ошибок.',
-    howto: ['Покупатель платит купюрой. Нажимайте монеты,', 'чтобы набрать точную сдачу, и жмите «Отдать». Цель: 6 покупателей.'],
+    desc: 'Выдайте покупателям сдачу. Касса сама подсказывает, сколько нужно.',
+    howto: ['Касса показывает, сколько сдачи нужно. Нажимайте монеты,', 'пока сумма не совпадёт: сдача отдаётся сама. Цель: 5 покупателей.'],
     create: function (W, H) {
       const coins = [1, 2, 5, 10, 20, 50];
       const goods = ['🍞', '🥛', '🧀', '🍎', '🥫', '🍫', '🧃', '🥚', '🍌'];
       const faces = ['👵', '👨', '👩', '🧔', '👱‍♀️', '👴'];
-      const g = { time: 45, done: 0, target: 6, err: 0, flash: 0, ok: true };
+      const g = { time: 60, done: 0, target: 5, err: 0, flash: 0, ok: true, wait: 0 };
       g.next = function () {
-        g.price = 7 + Math.floor(Math.random() * 88);
-        g.paid = g.price < 50 ? (Math.random() < 0.5 ? 50 : 100) : 100;
+        // цены круглые (кратны 5), сдача с 50 или 100: считать легко
+        g.price = 5 * (2 + Math.floor(Math.random() * 17));
+        g.paid = g.price < 50 ? 50 : 100;
         g.given = 0; g.face = pick(faces);
         g.goods = []; for (let i = 0; i < 2 + Math.floor(Math.random() * 3); i++) g.goods.push(pick(goods));
       };
+      g.need = function () { return g.paid - g.price; };
       g.next();
       const btn = i => ({ x: 30 + i * 112, y: 340, w: 100, h: 74 });
       const give = { x: 560, y: 240, w: 140, h: 64 }, reset = { x: 410, y: 240, w: 130, h: 64 };
       const inR = (r, x, y) => x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h;
+      const serve = function () { g.done++; g.ok = true; g.flash = 0.4; g.wait = 0; Sfx.coin(); g.next(); };
       g.down = function (x, y) {
-        for (let i = 0; i < coins.length; i++) if (inR(btn(i), x, y)) { g.given += coins[i]; Sfx.blip(); return; }
-        if (inR(reset, x, y)) { g.given = 0; Sfx.click(); return; }
-        if (inR(give, x, y)) {
-          if (g.given === g.paid - g.price) { g.done++; g.ok = true; g.flash = 0.4; Sfx.coin(); g.next(); }
-          else { g.err++; g.ok = false; g.flash = 0.4; g.given = 0; Sfx.bad(); }
+        if (g.wait > 0) return;
+        for (let i = 0; i < coins.length; i++) if (inR(btn(i), x, y)) {
+          if (coins[i] > g.need() - g.given) { Sfx.click(); return; }   // слишком крупная монета — неактивна
+          g.given += coins[i]; Sfx.blip();
+          if (g.given === g.need()) g.wait = 0.35;                       // точная сумма — сдача уходит сама
+          return;
         }
+        if (inR(reset, x, y)) { g.given = 0; Sfx.click(); return; }
+        if (inR(give, x, y) && g.given === g.need()) serve();
       };
-      g.update = function (dt) { if (g.flash > 0) g.flash -= dt; };
-      g.score = function () { return Math.max(0, (g.done - g.err * 0.3) / g.target); };
+      g.update = function (dt) { if (g.flash > 0) g.flash -= dt; if (g.wait > 0) { g.wait -= dt; if (g.wait <= 0) serve(); } };
+      g.score = function () { return Math.max(0, (g.done - g.err * 0.15) / g.target); };
       g.finished = function () { return g.done >= g.target; };
       g.draw = function (ctx, W, H) {
         ctx.fillStyle = '#e8f5e9'; ctx.fillRect(0, 0, W, H);
@@ -500,10 +506,15 @@ const GAMES = {
         ctx.fillStyle = '#fff'; ctx.fillRect(220, 115, 250, 90); ctx.strokeStyle = '#bbb'; ctx.strokeRect(220, 115, 250, 90);
         ctx.fillStyle = '#333'; ctx.font = 'bold 20px Arial';
         ctx.fillText('Покупка: ' + g.price + ' 💰', 345, 140); ctx.fillText('Дал: ' + g.paid + ' 💰', 345, 178);
-        ctx.fillStyle = '#1b5e20'; ctx.font = 'bold 26px Arial'; ctx.fillText('Сдача: ' + g.given, 600, 120);
-        ctx.font = '15px Arial'; ctx.fillStyle = '#555'; ctx.fillText('Покупатели: ' + g.done + '/' + g.target + (g.err ? '  Ошибок: ' + g.err : ''), 600, 160);
+        const need = g.need(), left = need - g.given;
+        ctx.fillStyle = '#263238'; ctx.fillRect(505, 52, 190, 52);
+        ctx.fillStyle = '#69f0ae'; ctx.font = 'bold 22px Arial'; ctx.fillText('Сдача: ' + need + ' 💰', 600, 78);
+        ctx.fillStyle = '#1b5e20'; ctx.font = 'bold 22px Arial'; ctx.fillText('Набрано: ' + g.given, 600, 130);
+        ctx.fillStyle = left === 0 ? '#2e7d32' : '#e65100'; ctx.font = 'bold 17px Arial'; ctx.fillText(left === 0 ? 'Готово! ✓' : 'Ещё: ' + left, 600, 158);
+        ctx.font = '15px Arial'; ctx.fillStyle = '#555'; ctx.fillText('Покупатели: ' + g.done + '/' + g.target, 600, 190);
         const btnDraw = (r, label, col) => { ctx.fillStyle = col; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.strokeRect(r.x, r.y, r.w, r.h); ctx.fillStyle = '#222'; ctx.font = 'bold 22px Arial'; ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2); };
-        for (let i = 0; i < coins.length; i++) btnDraw(btn(i), coins[i] + ' 💰', coins[i] >= 10 ? '#c8e6c9' : '#ffe082');
+        for (let i = 0; i < coins.length; i++) { ctx.globalAlpha = coins[i] > left ? 0.35 : 1; btnDraw(btn(i), coins[i] + ' 💰', coins[i] >= 10 ? '#c8e6c9' : '#ffe082'); }
+        ctx.globalAlpha = 1;
         btnDraw(reset, 'Заново', '#eeeeee'); btnDraw(give, 'Отдать ✓', '#81c784');
         ctx.textBaseline = 'alphabetic';
         if (g.flash > 0) { ctx.fillStyle = g.ok ? 'rgba(76,175,80,0.25)' : 'rgba(244,67,54,0.3)'; ctx.fillRect(0, 34, W, H - 34); }
@@ -850,6 +861,18 @@ const Sfx = {
   coin: function () { this.tone(988, 0.1, 'square', 0.05); setTimeout(() => this.tone(1319, 0.25, 'square', 0.05), 90); },
   bad: function () { this.tone(220, 0.25, 'sawtooth', 0.06, 110); },
   door: function () { this.noise(0.4, 0.5); this.tone(90, 0.3, 'sine', 0.3, 40); },
+  // тихий колокольчик над дверью магазина: мягкая атака, долгое затухание
+  bell: function (f, delay, vol, dur) {
+    const c = this.ensure(); if (!c) return;
+    const t = c.currentTime + (delay || 0);
+    for (const p of [[1, 1], [2.76, 0.22], [5.4, 0.06]]) {
+      const o = c.createOscillator(), g = c.createGain(), d = dur / (p[0] > 1 ? p[0] * 0.5 : 1);
+      o.type = 'sine'; o.frequency.value = f * p[0];
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * p[1], t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.05);
+    }
+  },
+  chime: function () { this.bell(1568, 0, 0.03, 1.3); this.bell(1319, 0.16, 0.025, 1.5); },
   alarm: function () { this.tone(740, 0.18, 'square', 0.05); setTimeout(() => this.tone(520, 0.25, 'square', 0.05), 200); },
   crash: function () { this.noise(0.7, 0.7); this.tone(120, 0.5, 'sawtooth', 0.15, 40); },
   honk: function () { this.tone(392, 0.25, 'square', 0.04); this.tone(494, 0.25, 'square', 0.03); },
